@@ -10,3 +10,4 @@ button{font:inherit;font-size:16px;padding:12px 22px;border:0;border-radius:6px;
 button:focus-visible{outline:3px solid #fff}
 #menu a{color:#ffe2b8;font-size:15px;margin-right:16px;display:inline-block;padding:8px 0}
 #menu a[aria-current]{color:#fff;text-decoration:none;font-weight:600}
+@media (max-height:430px){#menu{gap:6px;padding:12px 24px;overflow:auto;justify-content:flex-start}#menu h1{font-size:22px;margin-top:auto}#menu p{font-size:13px;line-height:1.5}#menu button{padding:8px 18px}#menu a{padding:4px 0}}
