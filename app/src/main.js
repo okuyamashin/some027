@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeTerrain, makeSky, height, pathX, shared, sunDir } from './world.js';
 import { makeGrass, makeMotes } from './flora.js';
+import { Sound } from './audio.js';
 
 const EYE = 0.60, SPEED = 1.05, STRIDE = 1.25;           // 目の高さ(m)、歩く速さ(m/s)、1歩幅の周期(秒)
 const canvas = document.getElementById('c'), menu = document.getElementById('menu');
@@ -28,16 +29,31 @@ function headFromPhone() {   // スマホの傾きをそのまま頭の向きに
   camera.quaternion.premultiply(Q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -yaw0));
 }
 addEventListener('deviceorientation', e => { if (e.alpha !== null) orient = e; });
+// 1周期に4回の足音（左後→左前→右後→右前）。前足が着いた直後に体が最も沈む
+const FEET = [[.09, -1, false], [.31, -1, true], [.59, 1, false], [.81, 1, true]];
+let sound = null, soundOn = false, right = new THREE.Vector3();
+document.querySelector('[name=sound][value="0"]').checked = true;   // 再読み込みしても必ず「なし」から
+function startSound() { if (!soundOn) return; try { sound ??= new Sound(); sound.on(); } catch { sound = null; } }
+function hear(t0, t1) {
+  if (!sound || !soundOn || mode === 'title') return;
+  right.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(Q));
+  const c = shared.uCam.value, face = Math.cos(rig.rotation.y) * right.x - Math.sin(rig.rotation.y) * right.z;
+  sound.breeze(c.x, c.z, right.x, right.z, t1);
+  for (const [p, side, front] of FEET) if (Math.floor(t1 / STRIDE - p) > Math.floor(t0 / STRIDE - p)) sound.paw(side * face, front);
+}
+document.addEventListener('visibilitychange', () => { if (sound) document.hidden ? sound.ctx.suspend() : mode !== 'title' && sound.ctx.resume(); });
+document.querySelectorAll('[name=sound]').forEach(i => i.addEventListener('change', () => { soundOn = i.value === '1'; if (soundOn) try { sound ??= new Sound(); sound.ctx.resume(); } catch { sound = null; } }));
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, m: 0 }; });
 addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.m += Math.abs(dx) + Math.abs(dy); yaw += dx * .004; pitch = Math.max(-1.5, Math.min(1.5, pitch + dy * .004)); });
-addEventListener('pointerup', () => { if (drag && drag.m < 6 && mode !== 'title') { mode = 'title'; menu.classList.remove('off'); document.exitFullscreen?.().catch(() => {}); } drag = null; });
+addEventListener('pointerup', () => { if (drag && drag.m < 6 && mode !== 'title') { mode = 'title'; sound?.off(); menu.classList.remove('off'); document.exitFullscreen?.().catch(() => {}); } drag = null; });
 document.querySelectorAll('[name=sway]').forEach(i => i.addEventListener('change', () => { sway = +i.value; }));
 navigator.xr?.isSessionSupported('immersive-vr').then(ok => { document.querySelector('[data-mode=xr]').hidden = !ok; }).catch(() => {});
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', async () => {
+  startSound();   // 「あり」を選んだときだけ鳴る
   if (coarse && DeviceOrientationEvent?.requestPermission) await DeviceOrientationEvent.requestPermission().catch(() => {});
   yaw0 = null;
-  if (b.dataset.mode === 'xr') { const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local'] }); renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s); s.addEventListener('end', () => { mode = 'title'; menu.classList.remove('off'); }); }
+  if (b.dataset.mode === 'xr') { const s = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local'] }); renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s); s.addEventListener('end', () => { mode = 'title'; sound?.off(); menu.classList.remove('off'); }); }
   if (b.dataset.mode === 'stereo' && coarse) { await document.documentElement.requestFullscreen?.().catch(() => {}); await screen.orientation?.lock?.('landscape').catch(() => {}); }
   navigator.wakeLock?.request('screen').catch(() => {});
   mode = b.dataset.mode; menu.classList.add('off');
@@ -57,6 +73,7 @@ function step(dt) {
   if (!renderer.xr.isPresenting) { if (orient && coarse && mode !== 'title') headFromPhone(); else camera.quaternion.setFromEuler(E.set(pitch, yaw, 0, 'YXZ')); }
   scene.updateMatrixWorld(); camera.getWorldPosition(shared.uCam.value);
   terrain.position.set(shared.uCam.value.x, 0, shared.uCam.value.z); terrain.updateMatrixWorld();
+  hear(t - dt, t);
 }
 function draw() {
   const w = innerWidth, h = innerHeight;
@@ -72,4 +89,4 @@ renderer.setAnimationLoop(now => {
   if (raw < 200) { slow += raw; if (++n === 60) { if (slow / 60 > 24 && dpr > .75 && !renderer.xr.isPresenting) { dpr = Math.max(.75, dpr * .85); resize(); } slow = n = 0; } }   // 重い端末では解像度を下げる
   step(Math.min(raw / 1000, .05)); draw();
 });
-window.app = { step, draw, renderer, grass, get dpr() { return dpr; }, look(y, p) { yaw = y; pitch = p; }, go(v) { z = v; } };
+window.app = { get sound() { return sound; }, step, draw, renderer, grass, get dpr() { return dpr; }, look(y, p) { yaw = y; pitch = p; }, go(v) { z = v; } };
