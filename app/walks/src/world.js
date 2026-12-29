@@ -56,6 +56,10 @@ const H = {
   water: [
     (x, z, d) => { const l = sample(1, x / 150, z / 150) * .62 + sample(2, x / 23, z / 23) * .20 + .03, k = ss(.5, 3.2, d); return (-.085 + sample(2, x / 19, z / 19) * .07) * (1 - k) + l * k + ss(130, 560, d) * (sample(1, x / 1500, z / 1500) * .7 + .5) * 48; },
     'mix(-.085+textureLod(uNoise,p/19.,0.).b*.07,textureLod(uNoise,p/150.,0.).g*.62+textureLod(uNoise,p/23.,0.).b*.20+.03,smoothstep(.5,3.2,d))+smoothstep(130.,560.,d)*(textureLod(uNoise,p/1500.,0.).g*.7+.5)*48.'],
+  // 雪の岩山: 道の両側に、とがった尾根が立ち上がる
+  snow: [
+    (x, z, d) => { const m1 = 1 - Math.hypot(sample(0, x / 900, z / 900), .10), m2 = 1 - Math.hypot(sample(1, x / 420, z / 420), .10), m3 = 1 - Math.hypot(sample(2, x / 230, z / 230), .10); return sample(0, x / 390, z / 390) * 3 + sample(1, x / 97, z / 97) * .8 + sample(2, x / 19, z / 19) * .14 * ss(.2, 3, d) + ss(7, 185, d) * (m1 * m1 * 66 + m1 * m2 * m2 * m2 * 62 + m3 * m3 * 20 - 14) + ss(22, 90, d) * sample(2, x / 60, z / 60) * 6 - .07 * Math.exp(-d * d / .16); },
+    '(textureLod(uNoise,p/390.,0.).r*3.+textureLod(uNoise,p/97.,0.).g*.8+textureLod(uNoise,p/19.,0.).b*.14*smoothstep(.2,3.,d)+smoothstep(7.,185.,d)*(pow(1.-length(vec2(textureLod(uNoise,p/900.,0.).r,.10)),2.)*66.+(1.-length(vec2(textureLod(uNoise,p/900.,0.).r,.10)))*pow(1.-length(vec2(textureLod(uNoise,p/420.,0.).g,.10)),3.)*62.+pow(1.-length(vec2(textureLod(uNoise,p/230.,0.).b,.10)),2.)*20.-14.)+smoothstep(22.,90.,d)*textureLod(uNoise,p/60.,0.).b*6.-.07*exp(-d*d/.16))'],
 }[ID === 'night' ? 'plain' : ID];
 export function height(x, z) { return H[0](x, z, Math.abs(x - pathX(z))); }
 export const terrainGLSL = /* glsl */`
@@ -110,11 +114,25 @@ const GROUND = {
   water: `{ float wet=1.-smoothstep(.0,.16,vW.y); soil=mix(soil,vec3(.13,.095,.065)*(1.+n2.b*.5+n3.a*.3),.55+.35*wet); cover*=smoothstep(.02,.14,vW.y); under*=smoothstep(.0,.1,vW.y); }`,
   wood: `{ float lf=smoothstep(.10,.5,n4.a+n5.b*.8); soil=mix(soil*vec3(.62,.60,.55),mix(vec3(.30,.18,.08),vec3(.42,.30,.13),clamp(.5+n5.a,0.,1.)),near*lf*.75); }`,
   night: '',
+  snow: `vec2 rq=vec2(vW.x*.8+vW.z*.6,vW.y*1.1+vW.z*.35); vec4 k1=texture2D(uNoise,rq/47.), k2=texture2D(uNoise,rq/11.);
+    float rk=smoothstep(.86,.70,normalize(vNw).y+n1.b*.13+k2.b*.10)*smoothstep(6.,26.,abs(vW.x-pathX(vW.z)));
+    soil=mix(vec3(.62,.68,.78),vec3(.78,.81,.86),clamp(.5+n2.b*.5+n3.a*.25,0.,1.))*(1.+near*n5.b*.05);
+    vec3 rockc=mix(vec3(.050,.048,.052),vec3(.235,.215,.20),clamp(.45+k1.b*.6+k2.a*.55,0.,1.)); soil=mix(soil,rockc,rk); cover=0.; under=0.;`,
 }[ID];
 // 風紋: 風に直角な細かい波。遠くでは消える
 const RIPPLE = `{ vec2 q=vW.xz; float w=texture2D(uNoise,q/9.).b*5.+texture2D(uNoise,q/2.3).b*1.1; float ph=dot(q,vec2(.45,.9))*52.+w*3.2; float k2=(1.-smoothstep(5.,34.,length(vAir)))*(1.-smoothstep(.7,2.0,fwidth(ph))); float am=.62+.38*texture2D(uNoise,q/17.).g;
   vec3 dn=vec3(.45,0.,.9)*(cos(ph)+.35*cos(ph*2.+.8))*.15*am*k2; vec2 gq=q/.09; dn+=vec3(texture2D(uNoise,gq).b,0.,texture2D(uNoise,gq.yx).a)*.10*(1.-smoothstep(1.,5.,length(vAir)));
   normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz); }`;
+
+// 雪面: 風で削れたゆるい波と、岩肌のごつごつ
+const SNOW = `{ float ds=length(vAir); vec2 q=vW.xz; float a=.05;
+  #define SH(p) (texture2D(uNoise,(p)*vec2(1.,2.2)/7.).b*.040+texture2D(uNoise,(p)/1.4).a*.0050)
+  float s0=SH(q); vec3 dn=vec3(s0-SH(q+vec2(a,0.)),0.,s0-SH(q+vec2(0.,a)))/a*(1.-smoothstep(8.,60.,ds))*(1.-rk);
+  vec2 gq=q/.12; dn+=vec3(texture2D(uNoise,gq).b,0.,texture2D(uNoise,gq.yx).a)*.09*(1.-smoothstep(1.,6.,ds));
+  float b=.5+ds*.004; 
+  #define RH(p) (texture2D(uNoise,(p)/47.).b*5.+texture2D(uNoise,(p)/11.).a*1.3)
+  float r0=RH(rq); float rx=(r0-RH(rq+vec2(b,0.)))/b, ry=(r0-RH(rq+vec2(0.,b)))/b; dn+=vec3(rx*.8,ry,rx*.6)*rk*.9;
+  normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz+(viewMatrix*vec4(uSun,0.)).xyz*.24*(1.-rk)); }`;
 
 export function makeTerrain() {
   const A = 220, R = 170, pos = [], idx = [];
@@ -126,11 +144,11 @@ export function makeTerrain() {
   g.setIndex(idx);
   const m = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
     key: 'terrain', terrain: true, fNoise: true,
-    vPars: 'varying vec3 vW;',
+    vPars: 'varying vec3 vW,vNw;',
     vNormal: `vec2 wp=position.xz+modelMatrix[3].xz; float rr=length(position.xz); float e=max(.12,rr*.02);
-      float h0=terrainH(wp); vec3 objectNormal=normalize(vec3(h0-terrainH(wp+vec2(e,0.)),e,h0-terrainH(wp+vec2(0.,e))));`,
+      float h0=terrainH(wp); vec3 objectNormal=normalize(vec3(h0-terrainH(wp+vec2(e,0.)),e,h0-terrainH(wp+vec2(0.,e)))); vNw=objectNormal;`,
     vPos: 'vec3 transformed=vec3(position.x,h0,position.z); vW=vec3(wp.x,h0,wp.y);',
-    fPars: 'varying vec3 vW; float pathX(float z){return 7.*sin(z*.019)+3.*sin(z*.047+1.);}',
+    fPars: 'varying vec3 vW,vNw; float pathX(float z){return 7.*sin(z*.019)+3.*sin(z*.047+1.);}',
     fColor: `
       vec4 n1=texture2D(uNoise,vW.xz/41.), n2=texture2D(uNoise,vW.xz/6.3), n3=texture2D(uNoise,vW.zx/1.27);
       float dist=length(vAir), dp=abs(vW.x-pathX(vW.z)+n2.g*.18);
@@ -147,10 +165,10 @@ export function makeTerrain() {
       float under=smoothstep(-.85,.0,ga.g+gb.b*.6)*smoothstep(.05,.45,dp)*(1.-smoothstep(12.,60.,dist));
       ${GROUND}
       diffuseColor.rgb=mix(soil*1.15,straw,cover)*mix(1.,.40,under);`,
-    fNormal: `{ float k=1.-smoothstep(3.,28.,length(vAir)); if(k>0. && ${ID === 'dune' ? 'false' : 'true'}){ vec2 q=vW.xz; float a=.012;
+    fNormal: `{ float k=1.-smoothstep(3.,28.,length(vAir)); if(k>0. && ${ID === 'dune' || ID === 'snow' ? 'false' : 'true'}){ vec2 q=vW.xz; float a=.012;
       #define DH(p) (texture2D(uNoise,(p)/1.27).b*.0085+texture2D(uNoise,(p)/.37).a*.0035)
       float c0=DH(q); vec3 dn=vec3(c0-DH(q+vec2(a,0.)),0.,c0-DH(q+vec2(0.,a)))/a;
-      normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz*k); } ${ID === 'dune' ? RIPPLE : 'normal=normalize(normal+(viewMatrix*vec4(uSun,0.)).xyz*.30);'} }`,
+      normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz*k); } ${ID === 'dune' ? RIPPLE : ID === 'snow' ? SNOW : 'normal=normalize(normal+(viewMatrix*vec4(uSun,0.)).xyz*.30);'} }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true;
   return mesh;

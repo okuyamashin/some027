@@ -13,7 +13,7 @@ let dpr = Math.min(devicePixelRatio, coarse ? 1.5 : 2);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = P.exposure; renderer.xr.enabled = true;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.03, 2500), stereo = new THREE.StereoCamera();
 const rig = new THREE.Group(), swing = new THREE.Group(); rig.add(swing); swing.add(camera); scene.add(rig);
-const terrain = makeTerrain(), grass = makeGrass(), water = P.water ? makeWater() : null, flora = P.trees ? new Flora(scene) : null;
+const terrain = makeTerrain(), grass = makeGrass(), water = P.water ? makeWater() : null, flora = P.trees || P.rocks ? new Flora(scene) : null;
 if (water) scene.add(water);
 scene.add(makeSky(), terrain, ...grass, makeMotes());
 const sun = new THREE.DirectionalLight(...P.light); sun.position.copy(sunDir).multiplyScalar(100); scene.add(sun, new THREE.HemisphereLight(...P.hemi));

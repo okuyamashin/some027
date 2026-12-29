@@ -60,6 +60,7 @@ function grassLayer({ size, count, segs, blades, width, tall, clumps, seed, fade
 }
 export function makeGrass() {
   const k = P.grass.tall, n = P.grass.amount;
+  if (!n) return [];
   return [
     P.grass.litter && grassLayer({ size: 8, count: 34000, segs: 3, blades: 3, width: 0.0018, tall: 0.15, clumps: 0, seed: 9, litter: true }),
     grassLayer({ size: 11, count: 72000 * n | 0, segs: 5, blades: 1, width: 0.0021, tall: k, clumps: 1500, seed: 1 }),
@@ -128,7 +129,7 @@ function rockGeo(seed, mound) {
 
 export class Flora {
   constructor(scene) {
-    const tex = leafTexture(); this.sets = []; this.last = null; this.scene = scene;
+    this.snow = ID === 'snow'; const tex = this.snow ? null : leafTexture(); this.sets = []; this.last = null; this.scene = scene;
     const sway = k => `vec3 transformed=vec3(position); { vec3 o=vec3(instanceMatrix[3]); float s=sin(uTime*1.1+o.x+position.x*.6)*.6+sin(uTime*2.3+position.z*1.3+o.z)*.4; transformed.xz+=s*${k}*max(0.,position.y-1.); }`;
     const wood = patch(new THREE.MeshStandardMaterial({ roughness: 1 }), { key: 'wood', fNoise: true, vPars: 'attribute float aShade; varying float vS; varying vec3 vO;', vPos: sway('.004') + 'vS=aShade; vO=position;', fPars: 'varying float vS; varying vec3 vO;', fColor: 'float bk=texture2D(uNoise,vec2(atan(vO.x,vO.z)*.35,vO.y*.16)).a+texture2D(uNoise,vO.xy*vec2(1.7,.4)).b*.6; diffuseColor.rgb=mix(vec3(.075,.055,.042),vec3(.25,.19,.145),clamp(.5+bk*.7,0.,1.))*vS;' });
     const mkLeaf = (key, c1, c2) => {
@@ -136,13 +137,14 @@ export class Flora {
       const b = m.onBeforeCompile; m.onBeforeCompile = s => { b(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;'); }; return m;
     };
     const leaf = mkLeaf('leaf', 'vec3(.055,.075,.022)', 'vec3(.23,.25,.075)'), bleaf = mkLeaf('bleaf', 'vec3(.07,.075,.03)', 'vec3(.30,.27,.11)');
-    const rock = patch(new THREE.MeshStandardMaterial({ roughness: .95 }), { key: 'rock', fNoise: true, vPars: 'varying vec3 vO,vNo;', vPos: 'vec3 transformed=vec3(position); vO=(instanceMatrix*vec4(position,0.)).xyz; vNo=normal;', fPars: 'varying vec3 vO,vNo;', fColor: 'vec4 a=texture2D(uNoise,vO.xz*.21+vO.y*.13), b=texture2D(uNoise,vO.xy*.9+vO.z*.4); float k=.5+a.b*.5+b.a*.35; diffuseColor.rgb=mix(vec3(.13,.09,.07),vec3(.42,.32,.245),clamp(k,0.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.34,.25),smoothstep(.2,.6,b.b)*step(.3,vNo.y)*.5);' });
+    const rock = patch(new THREE.MeshStandardMaterial({ roughness: .95 }), { key: 'rock', fNoise: true, vPars: 'varying vec3 vO,vNo;', vPos: 'vec3 transformed=vec3(position); vO=(instanceMatrix*vec4(position,0.)).xyz; vNo=normal;', fPars: 'varying vec3 vO,vNo;', fColor: 'vec4 a=texture2D(uNoise,vO.xz*.21+vO.y*.13), b=texture2D(uNoise,vO.xy*.9+vO.z*.4); float k=.5+a.b*.5+b.a*.35; diffuseColor.rgb=mix(vec3(.13,.09,.07),vec3(.42,.32,.245),clamp(k,0.,1.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.34,.25),smoothstep(.2,.6,b.b)*step(.3,vNo.y)*.5);' + (ID === 'snow' ? 'diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.55,.56,.62),vec3(.80,.84,.90),smoothstep(.42,.62,vNo.y+b.b*.22+a.b*.12));' : '') });
     const mound = patch(new THREE.MeshStandardMaterial({ roughness: 1 }), { key: 'mound', fNoise: true, vPars: 'varying vec3 vO;', vPos: 'vec3 transformed=vec3(position); vO=(instanceMatrix*vec4(position,0.)).xyz;', fPars: 'varying vec3 vO;', fColor: 'float k=.5+texture2D(uNoise,vO.xy*.5+vO.z*.3).b*.5+texture2D(uNoise,vO.zy*1.7).a*.35; diffuseColor.rgb=mix(vec3(.17,.075,.035),vec3(.42,.235,.13),clamp(k,0.,1.));' });
     const add = (geos, mats, max, shadow) => { const ms = geos.map((g, i) => { const m = new THREE.InstancedMesh(g, mats[i], max); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; scene.add(m); return m; }); return { ms, max, n: 0 }; };
+    this.rock = [5, 6, 8].map(s => add([rockGeo(s)], [rock], this.snow ? 34 : 60, true));
+    this.near = this.far = this.bush = this.mound = []; if (this.snow) return;
     this.near = [101, 207, 319].map(s => add(treeGeo(s, false), [wood, leaf], 46, true));
     this.far = [101, 207, 319].map(s => add(treeGeo(s, true), [wood, leaf], 160, false));
     this.bush = [41, 77].map(s => add(treeGeo(s, false, true), [wood, bleaf], 70, true));
-    this.rock = [5, 6, 8].map(s => add([rockGeo(s)], [rock], 60, true));
     this.mound = [3, 4].map(s => add([rockGeo(s, true)], [mound], 20, true));
   }
   put(set, x, z, s, ry, sink = 0) { if (set.n >= set.max) return; const M = new THREE.Matrix4().compose(new THREE.Vector3(x, height(x, z) - sink, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s)); set.ms.forEach(m => m.setMatrixAt(set.n, M)); set.n++; }
@@ -150,10 +152,15 @@ export class Flora {
     const k = Math.round(cam.z / 6); if (k === this.last) return; this.last = k;
     const all = [...this.near, ...this.far, ...this.bush, ...this.rock, ...this.mound]; all.forEach(s => s.n = 0);
     const cells = (size, rad, seed, f) => { const cx = Math.floor(cam.x / size), cz = Math.floor(cam.z / size), n = Math.ceil(rad / size); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const a = cx + i, b = cz + j, h = q => hash(a, b, seed + q), x = (a + .1 + h(1) * .8) * size, z = (b + .1 + h(2) * .8) * size; f(x, z, h, Math.hypot(x - cam.x, z - cam.z), Math.abs(x - pathX(z))); } };
+    if (this.snow) cells(11, 95, 30, (x, z, h, d, dp) => {
+      if (h(3) > .42 || d > 95) return; const s = .22 + Math.pow(h(5), 2.5) * 2.0; if (dp < s + 1.7) return;
+      const v = h(4) * 3 | 0; this.put(this.rock[v], x, z, s, h(6) * 6.28, s * .30); if (h(7) > .45) this.put(this.rock[(v + 1) % 3], x + s * 1.15, z + s * .6, s * .45, h(8) * 6.28, s * .16);
+    }); else {
     cells(8.5, 125, 10, (x, z, h, d, dp) => { const g = sample(0, x / 110, z / 110); if (h(3) > .60 + g * .5 || dp < 2.4 || d > 125) return; const v = h(4) * 3 | 0; this.put(d < 38 ? this.near[v] : this.far[v], x, z, .62 + h(5) * .62, h(6) * 6.28); });
     cells(10, 80, 20, (x, z, h, d, dp) => { if (h(3) > .20 + sample(1, x / 120, z / 120) * .3 || dp < 2.6 || d > 80) return; this.put(this.bush[h(4) * 2 | 0], x, z, .55 + h(5) * .8, h(6) * 6.28); });
     cells(14, 120, 30, (x, z, h, d, dp) => { if (h(3) > .24 || dp < 1.9) return; const s = .16 + Math.pow(h(5), 4) * 1.5; if (dp < s + 1.6) return; const v = h(4) * 3 | 0; this.put(this.rock[v], x, z, s, h(6) * 6.28, s * .16); if (h(7) > .5) this.put(this.rock[(v + 1) % 3], x + s * 1.2, z + s * .5, s * .5, h(8) * 6.28, s * .08); });
     cells(34, 140, 40, (x, z, h, d, dp) => { if (h(3) > .22 || dp < 4) return; this.put(this.mound[h(4) * 2 | 0], x, z, .55 + h(5) * .7, h(6) * 6.28, .15); });
+    }
     all.forEach(s => s.ms.forEach(m => { m.count = s.n; m.instanceMatrix.needsUpdate = true; }));
   }
 }

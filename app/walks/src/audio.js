@@ -3,7 +3,7 @@ import { rng, sample } from './world.js';
 import { P } from './place.js';
 
 // 足もとの違い: 重さ・肉球・粒・粒の長さ・水
-const STEP = { dirt: [.22, 7.5, .55, 1, 0], sand: [.13, 6.0, 1.0, 1.7, 0], leaf: [.18, 6.0, 1.5, 1.2, 0], water: [.10, 4.0, .55, 1.6, 1] }[P.step];
+const STEP = { dirt: [.22, 7.5, .55, 1, 0], sand: [.13, 6.0, 1.0, 1.7, 0], leaf: [.18, 6.0, 1.5, 1.2, 0], snow: [.10, 4.5, 1.7, 2.0, 0], water: [.10, 4.0, .55, 1.6, 1] }[P.step];
 
 /** 肉球の一歩を波形で作る。柔らかく触れ、重さが沈み、離れぎわに土がわずかに鳴る */
 export function pawSample(rate, seed) {
@@ -70,7 +70,7 @@ export class Sound {
     for (const w of this.wind) {
       const n = sample(0, (x + rx * 4 * w.side) / 60 - time * .045, (z + rz * 4 * w.side) / 60 - time * .02), g = Math.max(0, Math.min(1, .45 + n * .75));
       w.level = g;
-      w.air.gain.setTargetAtTime(P.wind * (.18 + .42 * g * g), now, .5); w.grass.gain.setTargetAtTime(P.wind * (P.step === 'sand' ? .35 : 1) * (.012 + .075 * g * g), now, .35); w.lp.frequency.setTargetAtTime(190 + 260 * g, now, .6);
+      w.air.gain.setTargetAtTime(P.wind * (.18 + .42 * g * g), now, .5); w.grass.gain.setTargetAtTime(P.wind * (P.step === 'sand' || P.step === 'snow' ? .3 : 1) * (.012 + .075 * g * g), now, .35); w.lp.frequency.setTargetAtTime(190 + 260 * g, now, .6);
     }
   }
 }

@@ -18,6 +18,12 @@ export const PLACES = {
     zen: [.40, .52, .62], hor: [.80, .80, .70], glow: [1.7, 1.35, .80], fog: .0125, cloud: .25, cloudA: [.8, .8, .8], cloudB: [1.1, 1.05, .95], disc: [7, 6, 4], z0: -30, trees: true,
     grass: { amount: .8, dens: .05, tall: .50, a: [.17, .165, .06], b: [.35, .31, .14], g: [.075, .115, .035], green: .30, litter: true }, mote: [1, .92, .65, .34], step: 'leaf', wind: .75,
   },
+  snow: {
+    name: '雪の岩山', text: '岩山にはさまれた、雪の谷を運ばれていきます。',
+    sun: [-0.50, 0.30, -1], light: [0xffe9cf, 2.9], hemi: [0xa9c0e4, 0xc2cee0, 1.55], exposure: .92,
+    zen: [.060, .165, .44], hor: [.58, .70, .84], glow: [1.35, 1.12, .85], fog: .0016, cloud: .45, cloudA: [.62, .70, .82], cloudB: [1.15, 1.10, 1.02], disc: [13, 12, 10], z0: -60, rocks: true,
+    grass: { amount: 0, dens: 0, tall: .5, a: [.3, .3, .3], b: [.5, .5, .5], g: [.2, .2, .2], green: 0, litter: false }, mote: [.9, .96, 1, .55], step: 'snow', wind: 1.2,
+  },
   night: {
     name: '星の草原', text: '月明かりと星空の下を運ばれていきます。',
     sun: [-0.62, 0.50, -1], light: [0xa9c2ff, 1.05], hemi: [0x5a76b8, 0x1c2030, .62], exposure: 1.0,
