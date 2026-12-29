@@ -69,7 +69,7 @@ export function makeGrass() {
     P.grass.litter && grassLayer({ size: 8, count: 34000, segs: 3, blades: 3, width: 0.0018, tall: 0.15, clumps: 0, seed: 9, litter: true }),
     grassLayer({ size: 11, count: 72000 * n | 0, segs: 5, blades: 1, width: 0.0021, tall: k, clumps: 1500, seed: 1 }),
     grassLayer({ size: 42, count: 60000 * n | 0, segs: 3, blades: 3, width: 0.0036, tall: k * 1.02, clumps: 9000, seed: 2, fadeIn: 3.5 }),
-    grassLayer({ size: 180, count: 45000 * n | 0, segs: 2, blades: 5, width: 0.010, tall: k * .97, clumps: 0, seed: 3, fadeIn: 13 }),
+    !P.jungle && grassLayer({ size: 180, count: 45000 * n | 0, segs: 2, blades: 5, width: 0.010, tall: k * .97, clumps: 0, seed: 3, fadeIn: 13 }),
   ].filter(Boolean);
 }
 
@@ -172,7 +172,7 @@ export class Flora {
 export function makeMotes() {
   const n = 260, r = rng(5), p = new Float32Array(n * 3).map((_, i) => r() * (i % 3 === 1 ? 3 : 14)), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: shared,
-    vertexShader: 'uniform vec3 uCam,uSun; uniform float uTime; varying float vA; void main(){ vec3 p=position+vec3(sin(uTime*.3+position.y*9.),sin(uTime*.23+position.x*5.)*.4,cos(uTime*.27+position.x*7.))*.35+vec3(uTime*.12,0.,0.); p.xz+=14.*floor((uCam.xz-p.xz)/14.+.5); p.y+=uCam.y-1.; vec3 d=p-uCam; float l=length(d); vA=pow(max(dot(d/l,uSun),0.),5.)*smoothstep(7.,3.,l)*smoothstep(.5,1.4,l); vec4 q=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=clamp(9./-q.z,1.,4.); }',
+    vertexShader: `uniform vec3 uCam,uSun; uniform float uTime; varying float vA; void main(){ vec3 p=position+vec3(sin(uTime*.3+position.y*9.),sin(uTime*.23+position.x*5.)*.4,cos(uTime*.27+position.x*7.))*.35+vec3(uTime*.12,0.,0.); p.xz+=14.*floor((uCam.xz-p.xz)/14.+.5); p.y+=uCam.y-1.; vec3 d=p-uCam; float l=length(d); vA=${P.jungle ? '.55*step(.35,fract(position.x*7.3))' : 'pow(max(dot(d/l,uSun),0.),5.)'}*smoothstep(7.,3.,l)*smoothstep(.5,1.4,l); vec4 q=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=clamp(9./-q.z,1.,4.); }`,
     fragmentShader: `varying float vA; void main(){ float a=smoothstep(.5,.0,length(gl_PointCoord-.5)); gl_FragColor=vec4(${v3(P.mote.slice(0, 3))}*a*vA*${P.mote[3].toFixed(2)},1.); }` });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; return pts;
 }

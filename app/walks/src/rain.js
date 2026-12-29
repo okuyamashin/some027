@@ -51,13 +51,15 @@ const VOICES = {
   grass: { sec: 6.7, rate: 620, f: [1500, 5200], dec: [.0012, .0045], amp: .16, noise: .85 },
   soil: { sec: 11.9, rate: 190, f: [220, 850], dec: [.004, .013], amp: .20, noise: .75 },
   plip: { sec: 17.3, rate: 7.5, f: [620, 2300], dec: [.014, .045], amp: .22, noise: 0 },
+  drip: { sec: 23.3, rate: 1.3, f: [480, 1700], dec: [.016, .050], amp: .30, noise: 0 },
+  leafdrop: { sec: 19.1, rate: 2.6, f: [420, 1500], dec: [.004, .012], amp: .34, noise: .75 },
   close: { sec: 19.7, rate: 3.2, f: [900, 2600], dec: [.004, .011], amp: .30, noise: .6 },
 };
 export function rainLoop(rate, name, seed) {
   const V = VOICES[name], r = rng(seed), n = Math.floor(V.sec * rate), L = new Float32Array(n), R = new Float32Array(n);
   for (let k = 0; k < V.sec * V.rate; k++) {
     const at = Math.floor(r() * n), f = V.f[0] * Math.pow(V.f[1] / V.f[0], r()), dec = V.dec[0] + (V.dec[1] - V.dec[0]) * r() ** 2;
-    const a = V.amp * (.12 + .88 * r() ** 4), pan = r() * Math.PI / 2, l = Math.cos(pan) * a, q = Math.sin(pan) * a, len = Math.floor(dec * 5 * rate), c = 1 - Math.exp(-6.283 * f / rate), up = name === 'plip' ? 9 + r() * 16 : 0;
+    const a = V.amp * (.12 + .88 * r() ** 4), pan = r() * Math.PI / 2, l = Math.cos(pan) * a, q = Math.sin(pan) * a, len = Math.floor(dec * 5 * rate), c = 1 - Math.exp(-6.283 * f / rate), up = name === 'plip' || name === 'drip' ? 9 + r() * 16 : 0;
     let y = 0, y2 = 0, ph = r() * 6.28;
     for (let i = 0; i < len; i++) {
       const t = i / rate, w = r() * 2 - 1; y += (w - y) * c; y2 += (y - y2) * c * .35;

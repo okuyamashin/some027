@@ -5,6 +5,7 @@ import { makeTerrain, makeSky, makeWater, height, pathX, shared, sunDir } from '
 import { makeGrass, makeMotes, Flora } from './flora.js';
 import { Sound } from './audio.js';
 import { makeSea, edgeAt } from './sea.js';
+import { Jungle } from './jungle.js';
 import { makeRain, rainAt, puddle } from './rain.js';
 
 const EYE = 0.60, SPEED = 1.05, STRIDE = 1.25;           // 目の高さ(m)、歩く速さ(m/s)、1歩幅の周期(秒)
@@ -15,7 +16,7 @@ let dpr = Math.min(devicePixelRatio, coarse ? 1.5 : 2);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = P.exposure; renderer.xr.enabled = true;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.03, 2500), stereo = new THREE.StereoCamera();
 const rig = new THREE.Group(), swing = new THREE.Group(); rig.add(swing); swing.add(camera); scene.add(rig);
-const terrain = makeTerrain(), grass = makeGrass(), water = P.water ? makeWater() : null, flora = P.trees || P.rocks ? new Flora(scene) : null;
+const terrain = makeTerrain(), grass = makeGrass(), water = P.water ? makeWater() : null, flora = P.jungle ? new Jungle(scene) : P.trees || P.rocks ? new Flora(scene) : null;
 if (water) scene.add(water);
 if (P.sea) scene.add(makeSea());
 scene.add(makeSky(), terrain, ...grass, ...(P.rain ? makeRain() : [makeMotes()]));

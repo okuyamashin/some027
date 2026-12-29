@@ -60,6 +60,10 @@ const H = {
   beach: [
     (x, z) => { const u = x - pathX(z), n = 1 - Math.abs(sample(0, x / 620, z / 460)); return Math.max(.30 + .055 * u, -4) * (u < 0 ? 1 : 0) + (u >= 0 ? .30 + .055 * Math.min(u, 16) : 0) + ss(1, 8, u) * sample(2, x / 19, z / 19) * .10 + ss(13, 30, u) * (1.0 + sample(2, x / 38, z / 38) * 1.5) + ss(60, 260, u) * n * n * n * 34; },
     '((p.x-pathX(p.y)<0.?max(.30+.055*(p.x-pathX(p.y)),-4.):.30+.055*min(p.x-pathX(p.y),16.))+smoothstep(1.,8.,p.x-pathX(p.y))*textureLod(uNoise,p/19.,0.).b*.10+smoothstep(13.,30.,p.x-pathX(p.y))*(1.+textureLod(uNoise,p/38.,0.).b*1.5)+smoothstep(60.,260.,p.x-pathX(p.y))*pow(1.-abs(textureLod(uNoise,vec2(p.x/620.,p.y/460.),0.).r),3.)*34.)'],
+  // 密林: 道の両脇が木の根と腐葉土で盛り上がる
+  jungle: [
+    (x, z, d) => sample(0, x / 390, z / 390) * 3 + sample(1, x / 47, z / 47) * .5 * ss(.5, 6, d) + sample(2, x / 19, z / 19) * .30 * (.3 + .7 * ss(.3, 3, d)) + .22 * ss(.35, 2.2, d) - .05 * Math.exp(-d * d / .16),
+    'textureLod(uNoise,p/390.,0.).r*3.+textureLod(uNoise,p/47.,0.).g*.5*smoothstep(.5,6.,d)+textureLod(uNoise,p/19.,0.).b*.30*(.3+.7*smoothstep(.3,3.,d))+.22*smoothstep(.35,2.2,d)-.05*exp(-d*d/.16)'],
   // 雨: 水が平らにたまるよう、起伏をゆるくする
   rain: [
     (x, z, d) => sample(0, x / 390, z / 390) * 3.4 + sample(1, x / 97, z / 97) * .30 + sample(2, x / 19, z / 19) * .035 + ss(90, 520, d) * (sample(1, x / 1500, z / 1500) * .7 + .55) * 46,
@@ -128,6 +132,7 @@ const GROUND = {
     soil*=mix(1.,.46,wet); cover*=smoothstep(12.,24.,-su); under*=smoothstep(12.,20.,-su);`,
   wood: `{ float lf=smoothstep(.10,.5,n4.a+n5.b*.8); soil=mix(soil*vec3(.62,.60,.55),mix(vec3(.30,.18,.08),vec3(.42,.30,.13),clamp(.5+n5.a,0.,1.)),near*lf*.75); }`,
   night: '',
+  jungle: `{ float lf=smoothstep(.02,.45,n4.a+n5.b*.8); soil*=vec3(.36,.38,.36); vec3 lt=mix(vec3(.10,.050,.020),vec3(.30,.19,.075),clamp(.5+n5.a*.9+n4.g*.4,0.,1.)); soil=mix(soil,lt,near*lf*.8+(1.-near)*.35); float ms=smoothstep(.05,.5,n2.a+n3.b*.6)*smoothstep(.35,.9,dp); soil=mix(soil,mix(vec3(.025,.050,.012),vec3(.09,.14,.03),clamp(.5+n4.b*.8,0.,1.)),ms*.8); cover=min(cover,.35)*smoothstep(.3,1.,dp); under*=.6; }`,
   // 雨: 土は水を吸って黒ずみ、低いところに水がたまる
   rain: `float pd=puddle(vW.xz), rim=smoothstep(0.,.5,pd); soil*=mix(vec3(.50,.46,.44),vec3(.33,.31,.31),rim); cover*=1.-rim; under*=1.-rim;`,
   snow: `vec2 rq=vec2(vW.x*.8+vW.z*.6,vW.y*1.1+vW.z*.35); vec4 k1=texture2D(uNoise,rq/47.), k2=texture2D(uNoise,rq/11.);
