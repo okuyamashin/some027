@@ -72,7 +72,7 @@ const H = {
   snow: [
     (x, z, d) => { const m1 = 1 - Math.hypot(sample(0, x / 900, z / 900), .10), m2 = 1 - Math.hypot(sample(1, x / 420, z / 420), .10), m3 = 1 - Math.hypot(sample(2, x / 230, z / 230), .10); return sample(0, x / 390, z / 390) * 3 + sample(1, x / 97, z / 97) * .8 + sample(2, x / 19, z / 19) * .14 * ss(.2, 3, d) + ss(7, 185, d) * (m1 * m1 * 66 + m1 * m2 * m2 * m2 * 62 + m3 * m3 * 20 - 14) + ss(22, 90, d) * sample(2, x / 60, z / 60) * 6 - .07 * Math.exp(-d * d / .16); },
     '(textureLod(uNoise,p/390.,0.).r*3.+textureLod(uNoise,p/97.,0.).g*.8+textureLod(uNoise,p/19.,0.).b*.14*smoothstep(.2,3.,d)+smoothstep(7.,185.,d)*(pow(1.-length(vec2(textureLod(uNoise,p/900.,0.).r,.10)),2.)*66.+(1.-length(vec2(textureLod(uNoise,p/900.,0.).r,.10)))*pow(1.-length(vec2(textureLod(uNoise,p/420.,0.).g,.10)),3.)*62.+pow(1.-length(vec2(textureLod(uNoise,p/230.,0.).b,.10)),2.)*20.-14.)+smoothstep(22.,90.,d)*textureLod(uNoise,p/60.,0.).b*6.-.07*exp(-d*d/.16))'],
-}[ID === 'night' ? 'plain' : ID];
+}[ID === 'night' || ID === 'run' ? 'plain' : ID];
 export function height(x, z) { return H[0](x, z, Math.abs(x - pathX(z))); }
 export const terrainGLSL = /* glsl */`
 uniform sampler2D uNoise;
@@ -131,7 +131,7 @@ const GROUND = {
     float wr=exp(-pow((su+5.2+n2.b*1.1)/.55,2.)); soil=mix(soil,vec3(.10,.075,.05),smoothstep(.30,.62,n4.b+n5.a*.5+wr*.35-.12)*wr*.85);
     soil*=mix(1.,.46,wet); cover*=smoothstep(12.,24.,-su); under*=smoothstep(12.,20.,-su);`,
   wood: `{ float lf=smoothstep(.10,.5,n4.a+n5.b*.8); soil=mix(soil*vec3(.62,.60,.55),mix(vec3(.30,.18,.08),vec3(.42,.30,.13),clamp(.5+n5.a,0.,1.)),near*lf*.75); }`,
-  night: '',
+  night: '', run: '',
   jungle: `{ float lf=smoothstep(.02,.45,n4.a+n5.b*.8); soil*=vec3(.36,.38,.36); vec3 lt=mix(vec3(.10,.050,.020),vec3(.30,.19,.075),clamp(.5+n5.a*.9+n4.g*.4,0.,1.)); soil=mix(soil,lt,near*lf*.8+(1.-near)*.35); float ms=smoothstep(.05,.5,n2.a+n3.b*.6)*smoothstep(.35,.9,dp); soil=mix(soil,mix(vec3(.025,.050,.012),vec3(.09,.14,.03),clamp(.5+n4.b*.8,0.,1.)),ms*.8); cover=min(cover,.35)*smoothstep(.3,1.,dp); under*=.6; }`,
   // 雨: 土は水を吸って黒ずみ、低いところに水がたまる
   rain: `float pd=puddle(vW.xz), rim=smoothstep(0.,.5,pd); soil*=mix(vec3(.50,.46,.44),vec3(.33,.31,.31),rim); cover*=1.-rim; under*=1.-rim;`,

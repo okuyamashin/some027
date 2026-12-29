@@ -14,5 +14,5 @@ document.body.innerHTML = `<canvas id="c"></canvas>
     <label><input type="radio" name="sound" value="1"> あり</label>
   </fieldset>
   <div><button data-mode="normal">画面で見る</button><button data-mode="stereo">ハコスコで見る</button><button data-mode="xr" hidden>VRゴーグルで見る</button></div>
-  <nav aria-label="ほかの場所"><a href="../">草の海</a>${Object.entries(PLACES).map(([k, p]) => `<a href="${k}.html"${k === ID ? ' aria-current="page"' : ''}>${p.name}</a>`).join('')}</nav>
+  <nav aria-label="ほかの場所"><a href="../">草の海</a>${Object.entries(PLACES).filter(([, p]) => !p.hidden).map(([k, p]) => `<a href="${k}.html"${k === ID ? ' aria-current="page"' : ''}>${p.name}</a>`).join('')}</nav>
 </div>`;

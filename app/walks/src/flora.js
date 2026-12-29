@@ -36,6 +36,7 @@ function grassLayer({ size, count, segs, blades, width, tall, clumps, seed, fade
       float hh=${tall.toFixed(2)}*aOff.w*(.75+.5*br)*(.82+.45*na.b)*mix(.35,1.,dens)*step(.06,dens);
       ${litter ? 'hh*=.22+.9*smoothstep(.0,.40,dp);' : 'hh*=smoothstep(.02,.34,dp-aRnd.z*.14)*mix(.62,1.,smoothstep(.25,1.1,dp))*(1.+.42*smoothstep(.05,.7,nb.g+na.r*.6));'}
       hh*=1.-smoothstep(S*.36,S*.5,dist); hh*=smoothstep(${fadeIn.toFixed(1)}*.6,${fadeIn.toFixed(1)}+.01,dist);
+      ${P.run ? 'hh*=mix(.42,1.,smoothstep(.5,2.6,dist));   // 走る体が草を分ける' : ''}
       vec2 dir=vec2(cos(ang),sin(ang));
       float gust=textureLod(uNoise,q/60.-vec2(uTime*.045,uTime*.02),0.).r;
       float wind=(.10+.16*gust)+.035*sin(uTime*(2.1+br)+aRnd.w*6.28+q.x*.7)*(1.+gust);
