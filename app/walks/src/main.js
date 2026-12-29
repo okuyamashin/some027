@@ -5,6 +5,7 @@ import { makeTerrain, makeSky, makeWater, height, pathX, shared, sunDir } from '
 import { makeGrass, makeMotes, Flora } from './flora.js';
 import { Sound } from './audio.js';
 import { makeSea, edgeAt } from './sea.js';
+import { makeRain, rainAt, puddle } from './rain.js';
 
 const EYE = 0.60, SPEED = 1.05, STRIDE = 1.25;           // 目の高さ(m)、歩く速さ(m/s)、1歩幅の周期(秒)
 const canvas = document.getElementById('c'), menu = document.getElementById('menu');
@@ -17,7 +18,7 @@ const rig = new THREE.Group(), swing = new THREE.Group(); rig.add(swing); swing.
 const terrain = makeTerrain(), grass = makeGrass(), water = P.water ? makeWater() : null, flora = P.trees || P.rocks ? new Flora(scene) : null;
 if (water) scene.add(water);
 if (P.sea) scene.add(makeSea());
-scene.add(makeSky(), terrain, ...grass, makeMotes());
+scene.add(makeSky(), terrain, ...grass, ...(P.rain ? makeRain() : [makeMotes()]));
 const sun = new THREE.DirectionalLight(...P.light); sun.position.copy(sunDir).multiplyScalar(100); scene.add(sun, new THREE.HemisphereLight(...P.hemi));
 if (flora) {   // 木漏れ日
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; sun.castShadow = true;
@@ -48,7 +49,8 @@ function hear(t0, t1) {
   right.set(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(Q));
   const c = shared.uCam.value, face = Math.cos(rig.rotation.y) * right.x - Math.sin(rig.rotation.y) * right.z;
   sound.breeze(c.x, c.z, right.x, right.z, t1);
-  for (const [p, side, front] of FEET) if (Math.floor(t1 / STRIDE - p) > Math.floor(t0 / STRIDE - p)) sound.paw(side * face, front, P.sea && edgeAt(c.z, t1) < .15);
+  for (const [p, side, front] of FEET) if (Math.floor(t1 / STRIDE - p) > Math.floor(t0 / STRIDE - p)) sound.paw(side * face, front, P.sea ? edgeAt(c.z, t1) < .15 : P.rain && puddle(c.x, c.z) > .5);
+  if (P.rain) sound.rain.set(rainAt(t1), Math.max(puddle(c.x, c.z), puddle(pathX(c.z - 1.2), c.z - 1.2)));
   if (P.sea) sound.surf(c.z, t1, -right.x);
 }
 document.addEventListener('visibilitychange', () => { if (sound) document.hidden ? sound.ctx.suspend() : mode !== 'title' && sound.ctx.resume(); });
@@ -73,7 +75,7 @@ function resize() { renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, in
 addEventListener('resize', resize); resize();
 
 function step(dt) {
-  t += dt; z -= SPEED * dt; shared.uTime.value = t;
+  t += dt; z -= SPEED * dt; shared.uTime.value = t; if (P.rain) shared.uRain.value = rainAt(t);
   const x = pathX(z), p = t / STRIDE * Math.PI * 2;
   let g = 0; for (let i = -3; i <= 3; i++) g += height(pathX(z + i * .3), z + i * .3) / 7;
   rig.position.set(x, g + EYE, z);

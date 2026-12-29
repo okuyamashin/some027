@@ -2,9 +2,10 @@
 import { rng, sample } from './world.js';
 import { P } from './place.js';
 import { waveAt, PERIOD } from './sea.js';
+import { RainSound } from './rain.js';
 
 // 足もとの違い: 重さ・肉球・粒・粒の長さ・水
-const STEPS = { dirt: [.22, 7.5, .55, 1, 0], sand: [.13, 6.0, 1.0, 1.7, 0], leaf: [.18, 6.0, 1.5, 1.2, 0], snow: [.10, 4.5, 1.7, 2.0, 0], wet: [.16, 6.8, .45, 1.3, 0], water: [.10, 4.0, .55, 1.6, 1] };
+const STEPS = { dirt: [.22, 7.5, .55, 1, 0], sand: [.13, 6.0, 1.0, 1.7, 0], leaf: [.18, 6.0, 1.5, 1.2, 0], snow: [.10, 4.5, 1.7, 2.0, 0], mud: [.16, 7.0, .60, 1.5, 0], wet: [.16, 6.8, .45, 1.3, 0], water: [.10, 4.0, .55, 1.6, 1] };
 
 /** 肉球の一歩を波形で作る。柔らかく触れ、重さが沈み、離れぎわに土がわずかに鳴る */
 export function pawSample(rate, seed, step = P.step) {
@@ -39,7 +40,8 @@ export class Sound {
     this.master.connect(lim).connect(c.destination);
     this.paws = Array.from({ length: 12 }, (_, i) => { const d = pawSample(c.sampleRate, 100 + i * 31), b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b; });
     this.last = -1;
-    if (P.sea) { this.dry = this.paws; this.splash = Array.from({ length: 8 }, (_, i) => { const d = pawSample(c.sampleRate, 500 + i * 37, 'water'), b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b; }); }
+    if (P.rain) this.rain = new RainSound(c, this.master);
+    if (P.sea || P.rain) { this.dry = this.paws; this.splash = Array.from({ length: 8 }, (_, i) => { const d = pawSample(c.sampleRate, 500 + i * 37, 'water'), b = c.createBuffer(1, d.length, c.sampleRate); b.copyToChannel(d, 0); return b; }); }
     // 風: 左右それぞれ「低い空気の流れ」と「草のこすれ」
     this.wind = [-1, 1].map((side, i) => {
       const loop = (sec, seed, grains) => {
@@ -68,7 +70,7 @@ export class Sound {
   fade(v, tc) { const g = this.master.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, tc); }
   /** side: 左足 -1 / 右足 +1（顔の向きを反映した値）、front: 前足か */
   paw(side, front, wet = false, at = this.ctx.currentTime) {
-    if (P.sea) this.paws = wet ? this.splash : this.dry;
+    if (this.splash) this.paws = wet ? this.splash : this.dry;
     let k; do k = Math.floor(Math.random() * this.paws.length); while (k === this.last && this.paws.length > 1); this.last = k;
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), f = c.createBiquadFilter();
     s.buffer = this.paws[k]; s.playbackRate.value = (front ? .94 : 1.04) + Math.random() * .08;
@@ -93,7 +95,7 @@ export class Sound {
     for (const w of this.wind) {
       const n = sample(0, (x + rx * 4 * w.side) / 60 - time * .045, (z + rz * 4 * w.side) / 60 - time * .02), g = Math.max(0, Math.min(1, .45 + n * .75));
       w.level = g;
-      w.air.gain.setTargetAtTime(P.wind * (.18 + .42 * g * g), now, .5); w.grass.gain.setTargetAtTime(P.wind * (P.step === 'sand' || P.step === 'snow' ? .3 : 1) * (.012 + .075 * g * g), now, .35); w.lp.frequency.setTargetAtTime(190 + 260 * g, now, .6);
+      w.air.gain.setTargetAtTime(P.wind * (.18 + .42 * g * g), now, .5); w.grass.gain.setTargetAtTime(P.wind * (P.step === 'sand' || P.step === 'snow' || P.rain ? .3 : 1) * (.012 + .075 * g * g), now, .35); w.lp.frequency.setTargetAtTime(190 + 260 * g, now, .6);
     }
   }
 }

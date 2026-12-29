@@ -1,7 +1,7 @@
 // 草・木・茂み・岩
 import * as THREE from 'three';
 import { P, ID, v3 } from './place.js';
-import { patch, rng, hash, height, pathX, shared, sample } from './world.js';
+import { PUDDLE, patch, rng, hash, height, pathX, shared, sample } from './world.js';
 
 function bladeGeo(segs, blades) {
   const p = [], idx = [];
@@ -19,9 +19,10 @@ function grassLayer({ size, count, segs, blades, width, tall, clumps, seed, fade
   }
   g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4)); g.setAttribute('aRnd', new THREE.InstancedBufferAttribute(rnd, 4));
   g.instanceCount = count;
+  const wet = P.rain, bead = wet && size === 11;   // bead: 手前の草先につく雫
   const m = patch(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), {
     key: 'grass' + size + litter, terrain: true,
-    vPars: `attribute vec4 aOff,aRnd; varying vec3 vC; uniform vec3 uSun;`,
+    vPars: `attribute vec4 aOff,aRnd; varying vec3 vC; uniform vec3 uSun;${wet ? 'uniform float uRain;' + PUDDLE : ''}${bead ? 'varying vec4 vB;' : ''}`,
     vNormal: `
       const float S=${size.toFixed(1)};
       vec2 q=aOff.xy+S*floor((uCam.xz-aOff.xy)/S+.5);
@@ -31,18 +32,20 @@ function grassLayer({ size, count, segs, blades, width, tall, clumps, seed, fade
       vec4 na=textureLod(uNoise,q/41.,0.), nb=textureLod(uNoise,q/11.,0.);
       float dp=abs(q.x-pathX(q.y)+nb.g*.15);
       float dens=${litter ? '1.' : 'smoothstep(-.85,-.10,na.g+nb.b*.6+aRnd.x*.5-.1+' + P.grass.dens.toFixed(2) + ')'};
-      float gh=terrainH(q); ${P.water ? 'dens*=smoothstep(-.05,.10,gh+aRnd.y*.06);' : P.sea ? 'dens*=smoothstep(11.5,19.,q.x-pathX(q.y)+nb.g*4.);' : ''}
+      float gh=terrainH(q); ${P.water ? 'dens*=smoothstep(-.05,.10,gh+aRnd.y*.06);' : wet ? 'dens*=1.-smoothstep(.0,.4,puddle(q));' : P.sea ? 'dens*=smoothstep(11.5,19.,q.x-pathX(q.y)+nb.g*4.);' : ''}
       float hh=${tall.toFixed(2)}*aOff.w*(.75+.5*br)*(.82+.45*na.b)*mix(.35,1.,dens)*step(.06,dens);
       ${litter ? 'hh*=.22+.9*smoothstep(.0,.40,dp);' : 'hh*=smoothstep(.02,.34,dp-aRnd.z*.14)*mix(.62,1.,smoothstep(.25,1.1,dp))*(1.+.42*smoothstep(.05,.7,nb.g+na.r*.6));'}
       hh*=1.-smoothstep(S*.36,S*.5,dist); hh*=smoothstep(${fadeIn.toFixed(1)}*.6,${fadeIn.toFixed(1)}+.01,dist);
       vec2 dir=vec2(cos(ang),sin(ang));
       float gust=textureLod(uNoise,q/60.-vec2(uTime*.045,uTime*.02),0.).r;
       float wind=(.10+.16*gust)+.035*sin(uTime*(2.1+br)+aRnd.w*6.28+q.x*.7)*(1.+gust);
-      vec2 lean=dir*(${litter ? '.5+1.1*br' : '.10+.62*br*br'})+vec2(.85,.35)*wind;
+      vec2 lean=dir*(${litter ? '.5+1.1*br' : '.10+.62*br*br'})+vec2(.85,.35)*wind;${wet ? 'float hk=uTime*(.22+.25*aRnd.z)+aRnd.w*7.+br*3., hf=fract(hk); lean+=dir*(.10+.10*br+.22*exp(-hf*14.)*cos(hf*75.)*uRain);' : ''}
       vec2 bend=lean*t*t*hh; float yy=${litter ? 'hh*(.55*t-.42*t*t)+.012' : 'hh*t*(1.-.34*min(dot(lean,lean),1.6)*t)'};
       vec2 side=vec2(-dir.y,dir.x); vec2 face=normalize(vec2(-toCam.y,toCam.x)+1e-4); side=normalize(mix(side,face*sign(dot(side,face)+1e-4),.55));
       float seedy=step(.80,aRnd.x); float prof=mix(1.-t*t*.92, .30+.85*smoothstep(.70,.82,t)*(1.-smoothstep(.88,1.,t)), seedy);
       float w=${width.toFixed(4)}*(.7+.6*br)*prof*(1.+dist*${(0.9 / size).toFixed(4)});
+      ${bead ? `float gb=(1.-seedy)*step(.45,fract(aRnd.w*17.3))*(1.-smoothstep(3.2,4.6,dist)); float gs=gb*smoothstep(0.,.55,hf)*step(hf,.985); if(gs>0.) w=mix(w,.0030,step(.75,t));
+      vB=vec4(position.x,(t-.90)*hh/.0030,gs,t);` : ''}
       vec3 gp=vec3(q.x+bend.x+side.x*position.x*w, 0., q.y+bend.y+side.y*position.x*w);
       gp.y=gh+yy-.02; if(hh<.02) gp=vec3(q.x,-50.,q.y);
       vec3 V=normalize(gp-uCam); float back=pow(max(dot(V,uSun),0.),3.);
@@ -52,7 +55,8 @@ function grassLayer({ size, count, segs, blades, width, tall, clumps, seed, fade
       vC=col*ao*(1.+back*2.4*t*(.4+br))*${litter ? '.5' : '1.'};
       vec3 objectNormal=normalize(vec3(uSun.x*.55+dir.x*.30,.62,uSun.z*.55+dir.y*.30));`,
     vPos: 'vec3 transformed=gp;',
-    fPars: 'varying vec3 vC;', fColor: 'diffuseColor.rgb=vC;',
+    fPars: 'varying vec3 vC;' + (bead ? 'varying vec4 vB;' : ''), fColor: 'diffuseColor.rgb=vC;',
+    fEnd: bead ? `if(vB.z>0.&&vB.w>.8){ float l=length(vB.xy)/(.45+.55*vB.z); if(l<1.){ float up=vB.y/(.45+.55*vB.z); gl_FragColor.rgb=mix(uHor*1.15,uZen*.45,smoothstep(-.55,.75,up))+vec3(.5)*smoothstep(.34,.12,length(vB.xy-vec2(-.3,.38))); } else if(abs(vB.x)>.42||vB.w>.93) discard; }` : '',
   });
   // 草は裏表とも同じ明るさにする（薄く光を通すため）
   const base = m.onBeforeCompile; m.onBeforeCompile = s => { base(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;'); };

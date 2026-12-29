@@ -60,6 +60,10 @@ const H = {
   beach: [
     (x, z) => { const u = x - pathX(z), n = 1 - Math.abs(sample(0, x / 620, z / 460)); return Math.max(.30 + .055 * u, -4) * (u < 0 ? 1 : 0) + (u >= 0 ? .30 + .055 * Math.min(u, 16) : 0) + ss(1, 8, u) * sample(2, x / 19, z / 19) * .10 + ss(13, 30, u) * (1.0 + sample(2, x / 38, z / 38) * 1.5) + ss(60, 260, u) * n * n * n * 34; },
     '((p.x-pathX(p.y)<0.?max(.30+.055*(p.x-pathX(p.y)),-4.):.30+.055*min(p.x-pathX(p.y),16.))+smoothstep(1.,8.,p.x-pathX(p.y))*textureLod(uNoise,p/19.,0.).b*.10+smoothstep(13.,30.,p.x-pathX(p.y))*(1.+textureLod(uNoise,p/38.,0.).b*1.5)+smoothstep(60.,260.,p.x-pathX(p.y))*pow(1.-abs(textureLod(uNoise,vec2(p.x/620.,p.y/460.),0.).r),3.)*34.)'],
+  // 雨: 水が平らにたまるよう、起伏をゆるくする
+  rain: [
+    (x, z, d) => sample(0, x / 390, z / 390) * 3.4 + sample(1, x / 97, z / 97) * .30 + sample(2, x / 19, z / 19) * .035 + ss(90, 520, d) * (sample(1, x / 1500, z / 1500) * .7 + .55) * 46,
+    'textureLod(uNoise,p/390.,0.).r*3.4+textureLod(uNoise,p/97.,0.).g*.30+textureLod(uNoise,p/19.,0.).b*.035+smoothstep(90.,520.,d)*(textureLod(uNoise,p/1500.,0.).g*.7+.55)*46.'],
   // 雪の岩山: 道の両側に、とがった尾根が立ち上がる
   snow: [
     (x, z, d) => { const m1 = 1 - Math.hypot(sample(0, x / 900, z / 900), .10), m2 = 1 - Math.hypot(sample(1, x / 420, z / 420), .10), m3 = 1 - Math.hypot(sample(2, x / 230, z / 230), .10); return sample(0, x / 390, z / 390) * 3 + sample(1, x / 97, z / 97) * .8 + sample(2, x / 19, z / 19) * .14 * ss(.2, 3, d) + ss(7, 185, d) * (m1 * m1 * 66 + m1 * m2 * m2 * m2 * 62 + m3 * m3 * 20 - 14) + ss(22, 90, d) * sample(2, x / 60, z / 60) * 6 - .07 * Math.exp(-d * d / .16); },
@@ -71,10 +75,12 @@ uniform sampler2D uNoise;
 float pathX(float z){ return 7.*sin(z*.019)+3.*sin(z*.047+1.); }
 float terrainH(vec2 p){ float d=abs(p.x-pathX(p.y)); return ${H[1]}; }`;
 
+/** 水たまりの場所（rain.js の puddle と同じ式） */
+export const PUDDLE = 'float puddle(vec2 p){ float d=p.x-pathX(p.y); return smoothstep(.21,.33,textureLod(uNoise,p/9.7,0.).g*.5+textureLod(uNoise,p/2.9,0.).b*.24+.20*exp(-d*d/.5)); }';
 // ---- 光と空気 ----
 export const sunDir = new THREE.Vector3(...P.sun).normalize();
 export const shared = {
-  uNoise: { value: noiseTex }, uSun: { value: sunDir }, uTime: { value: 0 }, uCam: { value: new THREE.Vector3() },
+  uNoise: { value: noiseTex }, uSun: { value: sunDir }, uTime: { value: 0 }, uRain: { value: .8 }, uCam: { value: new THREE.Vector3() },
   uZen: { value: new THREE.Color(...P.zen) }, uHor: { value: new THREE.Color(...P.hor) },
   uGlow: { value: new THREE.Color(...P.glow) }, uFogD: { value: P.fog },
 };
@@ -89,7 +95,7 @@ vec3 skyCol(vec3 d){
 vec3 air(vec3 col,vec3 viewPos,mat4 vm){
   float fd=length(viewPos); vec3 wd=(vec4(viewPos/fd,0.)*vm).xyz;
   float f=1.-exp(-pow(fd*uFogD,1.15));
-  return mix(col,skyCol(normalize(vec3(wd.x,.03,wd.z)))*.92,f);
+  return mix(col,skyCol(normalize(vec3(wd.x,.03,wd.z)))*${P.rain ? '.80' : '.92'},f);
 }`;
 
 /** 標準マテリアルに、共通の空気遠近と独自の処理を差し込む */
@@ -122,6 +128,8 @@ const GROUND = {
     soil*=mix(1.,.46,wet); cover*=smoothstep(12.,24.,-su); under*=smoothstep(12.,20.,-su);`,
   wood: `{ float lf=smoothstep(.10,.5,n4.a+n5.b*.8); soil=mix(soil*vec3(.62,.60,.55),mix(vec3(.30,.18,.08),vec3(.42,.30,.13),clamp(.5+n5.a,0.,1.)),near*lf*.75); }`,
   night: '',
+  // 雨: 土は水を吸って黒ずみ、低いところに水がたまる
+  rain: `float pd=puddle(vW.xz), rim=smoothstep(0.,.5,pd); soil*=mix(vec3(.50,.46,.44),vec3(.33,.31,.31),rim); cover*=1.-rim; under*=1.-rim;`,
   snow: `vec2 rq=vec2(vW.x*.8+vW.z*.6,vW.y*1.1+vW.z*.35); vec4 k1=texture2D(uNoise,rq/47.), k2=texture2D(uNoise,rq/11.);
     float rk=smoothstep(.86,.70,normalize(vNw).y+n1.b*.13+k2.b*.10)*smoothstep(6.,26.,abs(vW.x-pathX(vW.z)));
     soil=mix(vec3(.62,.68,.78),vec3(.78,.81,.86),clamp(.5+n2.b*.5+n3.a*.25,0.,1.))*(1.+near*n5.b*.05);
@@ -151,15 +159,26 @@ export function makeTerrain() {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3));
   g.setIndex(idx);
   const m = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
-    key: 'terrain', terrain: true, fNoise: true,
+    key: 'terrain', terrain: true, fNoise: ID !== 'rain',
     // 濡れた砂は空を映す
     fEnd: ID === 'beach' ? `{ vec3 vd=normalize((vec4(vAir,0.)*viewMatrix).xyz); vec3 wn=normalize(mix(vec3(0.,1.,0.),(vec4(normal,0.)*viewMatrix).xyz,.10)); vec3 rr=reflect(vd,wn); rr.y=abs(rr.y)+.01;
-      float fz=.05+.95*pow(1.-max(dot(-vd,wn),0.),4.); float gl=wet*smoothstep(.2,3.4,su+n2.g*.8); vec3 rs=skyCol(normalize(rr)); gl_FragColor.rgb=mix(gl_FragColor.rgb,rs,fz*gl*.85); }\n` : '',
+      float fz=.05+.95*pow(1.-max(dot(-vd,wn),0.),4.); float gl=wet*smoothstep(.2,3.4,su+n2.g*.8); vec3 rs=skyCol(normalize(rr)); gl_FragColor.rgb=mix(gl_FragColor.rgb,rs,fz*gl*.85); }\n` : ID === 'rain' ? `{ vec3 vd=normalize((vec4(vAir,0.)*viewMatrix).xyz); float ds=length(vAir), kd=1.-smoothstep(5.,16.,ds); vec2 q=vW.xz;
+      vec3 gn=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 r1=reflect(vd,normalize(mix(vec3(0.,1.,0.),gn,.55))); r1.y=abs(r1.y)+.02;   // 濡れた土のにぶい照り
+      gl_FragColor.rgb+=skyCol(normalize(r1))*(.03+.55*pow(1.-max(dot(-vd,gn),0.),4.))*(1.-cover)*(1.-under)*.6*(.5+.8*smoothstep(-.3,.4,n3.b));
+      if(pd>.35){ vec2 rp=(kd>0.?ripples(q,uTime)*kd:vec2(0.))+(texture2D(uNoise,q/.9+uTime*.35).ba+texture2D(uNoise,q/.37-uTime*.5).ab)*.010*(.4+kd);
+      vec3 wn=normalize(vec3(rp.x,1.,rp.y)), rr=reflect(vd,wn); rr.y=abs(rr.y)+.01; rr=normalize(rr);
+      float hit=0.; for(int i=1;i<=4;i++){ float tt=float(i*i)*.16; vec2 p=q+rr.xz*tt; hit=max(hit,smoothstep(-.10,.16,.40*(.6+.7*texture2D(uNoise,p/.8).a)*(1.-puddle(p))*smoothstep(.1,.5,abs(p.x-pathX(p.y)))-rr.y*tt)); }
+      vec3 rs=mix(skyCol(rr),${v3(P.grass.a)}*.75,hit*.8); float fz=.13+.87*pow(1.-max(dot(-vd,wn),0.),3.);
+      vec3 pc=mix(gl_FragColor.rgb*.75+vec3(.012,.009,.006),rs,fz); gl_FragColor.rgb=mix(gl_FragColor.rgb,pc,smoothstep(.35,.60,pd)); } }\n` : '',
     vPars: 'varying vec3 vW,vNw;',
     vNormal: `vec2 wp=position.xz+modelMatrix[3].xz; float rr=length(position.xz); float e=max(.12,rr*.02);
       float h0=terrainH(wp); vec3 objectNormal=normalize(vec3(h0-terrainH(wp+vec2(e,0.)),e,h0-terrainH(wp+vec2(0.,e)))); vNw=objectNormal;`,
     vPos: 'vec3 transformed=vec3(position.x,h0,position.z); vW=vec3(wp.x,h0,wp.y);',
-    fPars: 'varying vec3 vW,vNw; float pathX(float z){return 7.*sin(z*.019)+3.*sin(z*.047+1.);}',
+    fPars: 'varying vec3 vW,vNw; float pathX(float z){return 7.*sin(z*.019)+3.*sin(z*.047+1.);}' + (ID === 'rain' ? `uniform sampler2D uNoise; uniform float uTime,uRain; ${PUDDLE}
+    // 水たまりの波紋: 升目ごとに、時刻をずらして輪が広がる
+    vec2 ripples(vec2 q,float t){ vec2 o=vec2(0.); for(int L=0;L<4;L++){ float fl=float(L); vec2 p=q*(L==0?3.1:L==1?4.7:L==2?6.1:7.9)+fl*17.3; vec2 ce=floor(p);
+      float h=fract(sin(dot(ce,vec2(12.98,78.23))+fl)*43758.54), k=t*(1.1+.5*h)+h*31., ph=fract(k), cy=mod(floor(k),331.); vec2 hh=fract(sin(vec2(dot(ce,vec2(39.3,11.1))+cy*7.7,dot(ce,vec2(73.1,52.2))+cy*3.1))*43758.54);
+      vec2 d=p-ce-.5-(hh-.5)*.30; float l=length(d)+1e-4, x=l-ph*.34; o+=d/l*sin(x*70.)*exp(-x*x*420.)*(1.-ph)*(1.-ph)*step(fract(hh.x*9.1),uRain)*smoothstep(0.,.06,ph)*.85; } return o; }` : ''),
     fColor: `
       vec4 n1=texture2D(uNoise,vW.xz/41.), n2=texture2D(uNoise,vW.xz/6.3), n3=texture2D(uNoise,vW.zx/1.27);
       float dist=length(vAir), dp=abs(vW.x-pathX(vW.z)+n2.g*.18);
@@ -201,6 +220,7 @@ export function makeSky() {
     void main(){ vec3 d=normalize(vD); vec3 c=skyCol(d);
       float s=max(dot(d,uSun),0.);
       ${P.stars ? STARS : ''}
+      ${P.rain ? 'float an=atan(d.x,d.z)/3.14159; c*=1.-.16*smoothstep(-.1,.45,textureLod(uNoise,vec2(an*1.+d.y*.22+uTime*.0004,.3+d.y*.05),0.).g)*smoothstep(.42,.03,d.y);   // 遠くの雨脚' : ''}
       if(d.y>.015){ vec2 p=d.xz/(d.y+.10); vec2 w=vec2(uTime*.0012,0.);
         float n=texture2D(uNoise,p*vec2(.045,.10)+w).b+.45*texture2D(uNoise,p*vec2(.14,.33)+w*1.7).a;
         float n2=texture2D(uNoise,(p+uSun.xz*.35)*vec2(.045,.10)+w).b;

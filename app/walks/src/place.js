@@ -24,6 +24,12 @@ export const PLACES = {
     zen: [.40, .52, .62], hor: [.80, .80, .70], glow: [1.7, 1.35, .80], fog: .0125, cloud: .25, cloudA: [.8, .8, .8], cloudB: [1.1, 1.05, .95], disc: [7, 6, 4], z0: -30, trees: true,
     grass: { amount: .8, dens: .05, tall: .50, a: [.17, .165, .06], b: [.35, .31, .14], g: [.075, .115, .035], green: .30, litter: true }, mote: [1, .92, .65, .34], step: 'leaf', wind: .75,
   },
+  rain: {
+    name: '雨のサバンナ', text: '雨季のはじめの雨の中を運ばれていきます。雷は鳴りません。',
+    sun: [-0.45, 0.35, -1], light: [0xd6dde2, .95], hemi: [0xb9c6d0, 0x4c4238, 1.75], exposure: .98,
+    zen: [.150, .178, .205], hor: [.47, .52, .54], glow: [.50, .52, .49], fog: .0085, cloud: .85, cloudA: [.13, .155, .18], cloudB: [.42, .46, .48], disc: [0, 0, 0], z0: -120, rain: true,
+    grass: { amount: .95, dens: -.05, tall: .66, a: [.16, .15, .055], b: [.36, .32, .15], g: [.085, .145, .040], green: .22, litter: false }, mote: [0, 0, 0, 0], step: 'mud', wind: .5,
+  },
   snow: {
     name: '雪の岩山', text: '岩山にはさまれた、雪の谷を運ばれていきます。',
     sun: [-0.50, 0.30, -1], light: [0xffe9cf, 2.9], hemi: [0xa9c0e4, 0xc2cee0, 1.55], exposure: .92,
