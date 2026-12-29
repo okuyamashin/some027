@@ -31,7 +31,7 @@ function grassLayer({ size, count, segs, blades, width, tall, clumps, seed, fade
       vec4 na=textureLod(uNoise,q/41.,0.), nb=textureLod(uNoise,q/11.,0.);
       float dp=abs(q.x-pathX(q.y)+nb.g*.15);
       float dens=${litter ? '1.' : 'smoothstep(-.85,-.10,na.g+nb.b*.6+aRnd.x*.5-.1+' + P.grass.dens.toFixed(2) + ')'};
-      float gh=terrainH(q); ${P.water ? 'dens*=smoothstep(-.05,.10,gh+aRnd.y*.06);' : ''}
+      float gh=terrainH(q); ${P.water ? 'dens*=smoothstep(-.05,.10,gh+aRnd.y*.06);' : P.sea ? 'dens*=smoothstep(11.5,19.,q.x-pathX(q.y)+nb.g*4.);' : ''}
       float hh=${tall.toFixed(2)}*aOff.w*(.75+.5*br)*(.82+.45*na.b)*mix(.35,1.,dens)*step(.06,dens);
       ${litter ? 'hh*=.22+.9*smoothstep(.0,.40,dp);' : 'hh*=smoothstep(.02,.34,dp-aRnd.z*.14)*mix(.62,1.,smoothstep(.25,1.1,dp))*(1.+.42*smoothstep(.05,.7,nb.g+na.r*.6));'}
       hh*=1.-smoothstep(S*.36,S*.5,dist); hh*=smoothstep(${fadeIn.toFixed(1)}*.6,${fadeIn.toFixed(1)}+.01,dist);

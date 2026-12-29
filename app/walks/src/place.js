@@ -12,6 +12,12 @@ export const PLACES = {
     zen: [.15, .20, .44], hor: [.86, .52, .42], glow: [2.2, .95, .42], fog: .0046, cloud: .85, cloudA: [.55, .36, .44], cloudB: [1.6, .80, .55], disc: [15, 7, 2.6], z0: -20, water: true,
     grass: { amount: .85, dens: .12, tall: .92, a: [.22, .22, .08], b: [.52, .46, .20], g: [.11, .18, .05], green: .30, litter: false }, mote: [1, .7, .45, .30], step: 'water', wind: .8,
   },
+  beach: {
+    name: '浜辺', text: '左に海、右に砂漠。波打ち際を運ばれていきます。',
+    sun: [-0.85, 0.24, -0.80], light: [0xffc793, 3.7], hemi: [0xa9b9d8, 0x9a7a5c, 1.45], exposure: .86,
+    zen: [.10, .21, .44], hor: [.66, .55, .47], glow: [1.35, .74, .34], fog: .0017, cloud: .55, cloudA: [.60, .50, .52], cloudB: [1.45, .98, .72], disc: [14, 9, 4], z0: -30, sea: true,
+    grass: { amount: .75, dens: -.05, tall: .66, a: [.34, .30, .13], b: [.62, .54, .30], g: [.20, .25, .10], green: .12, litter: false }, mote: [1, .85, .6, .12], step: 'wet', wind: .55,
+  },
   wood: {
     name: '朝の木立', text: '霧の残る木立の下を運ばれていきます。',
     sun: [-0.55, 0.42, -1], light: [0xffdfae, 4.6], hemi: [0xb9cbd6, 0x5a5636, 1.45], exposure: .95,

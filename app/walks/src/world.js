@@ -56,6 +56,10 @@ const H = {
   water: [
     (x, z, d) => { const l = sample(1, x / 150, z / 150) * .62 + sample(2, x / 23, z / 23) * .20 + .03, k = ss(.5, 3.2, d); return (-.085 + sample(2, x / 19, z / 19) * .07) * (1 - k) + l * k + ss(130, 560, d) * (sample(1, x / 1500, z / 1500) * .7 + .5) * 48; },
     'mix(-.085+textureLod(uNoise,p/19.,0.).b*.07,textureLod(uNoise,p/150.,0.).g*.62+textureLod(uNoise,p/23.,0.).b*.20+.03,smoothstep(.5,3.2,d))+smoothstep(130.,560.,d)*(textureLod(uNoise,p/1500.,0.).g*.7+.5)*48.'],
+  // 浜辺: 海側(-x)はなだらかに沈み、陸側(+x)は乾いた砂、草の砂丘、砂漠の大砂丘へ続く
+  beach: [
+    (x, z) => { const u = x - pathX(z), n = 1 - Math.abs(sample(0, x / 620, z / 460)); return Math.max(.30 + .055 * u, -4) * (u < 0 ? 1 : 0) + (u >= 0 ? .30 + .055 * Math.min(u, 16) : 0) + ss(1, 8, u) * sample(2, x / 19, z / 19) * .10 + ss(13, 30, u) * (1.0 + sample(2, x / 38, z / 38) * 1.5) + ss(60, 260, u) * n * n * n * 34; },
+    '((p.x-pathX(p.y)<0.?max(.30+.055*(p.x-pathX(p.y)),-4.):.30+.055*min(p.x-pathX(p.y),16.))+smoothstep(1.,8.,p.x-pathX(p.y))*textureLod(uNoise,p/19.,0.).b*.10+smoothstep(13.,30.,p.x-pathX(p.y))*(1.+textureLod(uNoise,p/38.,0.).b*1.5)+smoothstep(60.,260.,p.x-pathX(p.y))*pow(1.-abs(textureLod(uNoise,vec2(p.x/620.,p.y/460.),0.).r),3.)*34.)'],
   // 雪の岩山: 道の両側に、とがった尾根が立ち上がる
   snow: [
     (x, z, d) => { const m1 = 1 - Math.hypot(sample(0, x / 900, z / 900), .10), m2 = 1 - Math.hypot(sample(1, x / 420, z / 420), .10), m3 = 1 - Math.hypot(sample(2, x / 230, z / 230), .10); return sample(0, x / 390, z / 390) * 3 + sample(1, x / 97, z / 97) * .8 + sample(2, x / 19, z / 19) * .14 * ss(.2, 3, d) + ss(7, 185, d) * (m1 * m1 * 66 + m1 * m2 * m2 * m2 * 62 + m3 * m3 * 20 - 14) + ss(22, 90, d) * sample(2, x / 60, z / 60) * 6 - .07 * Math.exp(-d * d / .16); },
@@ -100,7 +104,7 @@ export function patch(mat, o = {}) {
     if (o.vPos) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', o.vPos);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vAir;uniform vec3 uCam;${airGLSL}\n${o.fNoise ? 'uniform sampler2D uNoise;' : ''}\n${o.fPars || ''}`)
-      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=air(gl_FragColor.rgb,vAir,viewMatrix);\n#include <tonemapping_fragment>')
+      .replace('#include <tonemapping_fragment>', (o.fEnd || '') + 'gl_FragColor.rgb=air(gl_FragColor.rgb,vAir,viewMatrix);\n#include <tonemapping_fragment>')
       .replace('#include <fog_fragment>', '');
     if (o.fColor) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + o.fColor);
     if (o.fNormal) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + o.fNormal);
@@ -112,6 +116,10 @@ export function patch(mat, o = {}) {
 const GROUND = {
   dune: `{ float s1=n1.b*.5+n2.a*.25; soil=mix(vec3(.52,.30,.150),vec3(.70,.45,.250),clamp(.5+s1,0.,1.)); soil*=1.+near*(n5.a*.10+n5.b*.08); cover=0.; under=0.; }`,
   water: `{ float wet=1.-smoothstep(.0,.16,vW.y); soil=mix(soil,vec3(.13,.095,.065)*(1.+n2.b*.5+n3.a*.3),.55+.35*wet); cover*=smoothstep(.02,.14,vW.y); under*=smoothstep(.0,.1,vW.y); }`,
+  beach: `float su=pathX(vW.z)-vW.x; float wet=smoothstep(-2.4,1.2,su+n2.g*.9+n1.b*.6);
+    soil=mix(vec3(.47,.365,.255),vec3(.62,.50,.36),clamp(.5+n1.b*.45+n2.a*.25,0.,1.))*(1.+near*(n5.a*.05+n5.b*.04+texture2D(uNoise,vW.xz/.31).b*.09+texture2D(uNoise,vW.zx/.13).a*.09));
+    float wr=exp(-pow((su+5.2+n2.b*1.1)/.55,2.)); soil=mix(soil,vec3(.10,.075,.05),smoothstep(.30,.62,n4.b+n5.a*.5+wr*.35-.12)*wr*.85);
+    soil*=mix(1.,.46,wet); cover*=smoothstep(12.,24.,-su); under*=smoothstep(12.,20.,-su);`,
   wood: `{ float lf=smoothstep(.10,.5,n4.a+n5.b*.8); soil=mix(soil*vec3(.62,.60,.55),mix(vec3(.30,.18,.08),vec3(.42,.30,.13),clamp(.5+n5.a,0.,1.)),near*lf*.75); }`,
   night: '',
   snow: `vec2 rq=vec2(vW.x*.8+vW.z*.6,vW.y*1.1+vW.z*.35); vec4 k1=texture2D(uNoise,rq/47.), k2=texture2D(uNoise,rq/11.);
@@ -144,6 +152,9 @@ export function makeTerrain() {
   g.setIndex(idx);
   const m = patch(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), {
     key: 'terrain', terrain: true, fNoise: true,
+    // 濡れた砂は空を映す
+    fEnd: ID === 'beach' ? `{ vec3 vd=normalize((vec4(vAir,0.)*viewMatrix).xyz); vec3 wn=normalize(mix(vec3(0.,1.,0.),(vec4(normal,0.)*viewMatrix).xyz,.10)); vec3 rr=reflect(vd,wn); rr.y=abs(rr.y)+.01;
+      float fz=.05+.95*pow(1.-max(dot(-vd,wn),0.),4.); float gl=wet*smoothstep(.2,3.4,su+n2.g*.8); vec3 rs=skyCol(normalize(rr)); gl_FragColor.rgb=mix(gl_FragColor.rgb,rs,fz*gl*.85); }\n` : '',
     vPars: 'varying vec3 vW,vNw;',
     vNormal: `vec2 wp=position.xz+modelMatrix[3].xz; float rr=length(position.xz); float e=max(.12,rr*.02);
       float h0=terrainH(wp); vec3 objectNormal=normalize(vec3(h0-terrainH(wp+vec2(e,0.)),e,h0-terrainH(wp+vec2(0.,e)))); vNw=objectNormal;`,
