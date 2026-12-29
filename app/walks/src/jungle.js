@@ -1,7 +1,6 @@
 // 密林。巨木・大きな葉・シダ・つる・樹冠・光の筋。葉は体が近づくと押しのけられる。
 import * as THREE from 'three';
 import { patch, rng, hash, height, pathX, shared, sample, terrainGLSL, airGLSL } from './world.js';
-import { rainLoop } from './rain.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
 /** 頂点をためて1つの形にする。aL = (葉の左右 -1..1, 葉の根もと→先 0..1, 明るさ, しなりやすさ) */
@@ -117,11 +116,10 @@ function makeShafts() {
     }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; return o;
 }
-/** 葉から落ちる雫と、木々に囲まれた響き */
+/** 木々に囲まれた短い響き。足音だけにかける（水の音は入れない） */
 export class JungleSound {
   constructor(c, master) {
     const r = rng(4), n = Math.floor(.9 * c.sampleRate), ir = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 0; i < n; i++) { const t = i / c.sampleRate; y += ((r() * 2 - 1) - y) * (.10 + .5 * Math.exp(-t / .12)); d[i] = y * Math.exp(-t / .20) * Math.min(1, t / .012); } }
-    const cv = c.createConvolver(), wet = c.createGain(), hp = c.createBiquadFilter(), out = c.createGain(); cv.buffer = ir; wet.gain.value = .30; hp.type = 'highpass'; hp.frequency.value = 180; this.room = c.createGain(); this.room.connect(hp).connect(cv).connect(wet).connect(master); out.connect(master); out.connect(this.room);
-    for (const [k, seed, v] of [['drip', 611, .9], ['leafdrop', 623, 1.0]]) { const d = rainLoop(c.sampleRate, k, seed), b = c.createBuffer(2, d[0].length, c.sampleRate); d.forEach((x, j) => b.copyToChannel(x, j)); const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = v; s.start(); s.connect(g).connect(out); }
+    const cv = c.createConvolver(), wet = c.createGain(), hp = c.createBiquadFilter(); cv.buffer = ir; wet.gain.value = .30; hp.type = 'highpass'; hp.frequency.value = 180; this.room = c.createGain(); this.room.connect(hp).connect(cv).connect(wet).connect(master);
   }
 }
