@@ -19,24 +19,25 @@ function grassLayer({ size, count, segs, blades, width, tall, clumps, seed, fade
   }
   g.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 4)); g.setAttribute('aRnd', new THREE.InstancedBufferAttribute(rnd, 4));
   g.instanceCount = count;
+  const F = P.hunt ? 'uFoc' : 'uCam';   // 草を集める中心
   const wet = P.rain, bead = wet && size === 11;   // bead: 手前の草先につく雫
   const m = patch(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), {
     key: 'grass' + size + litter, terrain: true,
-    vPars: `attribute vec4 aOff,aRnd; varying vec3 vC; uniform vec3 uSun;${wet ? 'uniform float uRain;' + PUDDLE : ''}${bead ? 'varying vec4 vB;' : ''}`,
+    vPars: `attribute vec4 aOff,aRnd; varying vec3 vC; uniform vec3 uSun;${wet ? 'uniform float uRain;' + PUDDLE : ''}${P.hunt ? 'uniform vec3 uFoc,uHare; uniform float uPx,uGrow;' : ''}${bead ? 'varying vec4 vB;' : ''}`,
     vNormal: `
       const float S=${size.toFixed(1)};
-      vec2 q=aOff.xy+S*floor((uCam.xz-aOff.xy)/S+.5);
-      float bi=position.z, t=position.y; vec2 toCam=q-uCam.xz; float dist=length(toCam);
+      vec2 q=aOff.xy+S*floor((${F}.xz-aOff.xy)/S+.5);
+      float bi=position.z, t=position.y; vec2 toCam=q-uCam.xz; float dist=length(q-${F}.xz);
       float br=fract(aRnd.y*7.3+bi*.618); float ang=aOff.z+bi*2.39; 
       if(bi>0.) q+=vec2(cos(ang),sin(ang))*${(width * 6).toFixed(3)}*bi;
       vec4 na=textureLod(uNoise,q/41.,0.), nb=textureLod(uNoise,q/11.,0.);
-      float dp=abs(q.x-pathX(q.y)+nb.g*.15);
+      float dp=${P.hunt ? '9.' : 'abs(q.x-pathX(q.y)+nb.g*.15)'};
       float dens=${litter ? '1.' : 'smoothstep(-.85,-.10,na.g+nb.b*.6+aRnd.x*.5-.1+' + P.grass.dens.toFixed(2) + ')'};
       float gh=terrainH(q); ${P.water ? 'dens*=smoothstep(-.05,.10,gh+aRnd.y*.06);' : wet ? 'dens*=1.-smoothstep(.0,.4,puddle(q));' : P.sea ? 'dens*=smoothstep(11.5,19.,q.x-pathX(q.y)+nb.g*4.);' : ''}
       float hh=${tall.toFixed(2)}*aOff.w*(.75+.5*br)*(.82+.45*na.b)*mix(.35,1.,dens)*step(.06,dens);
       ${litter ? 'hh*=.22+.9*smoothstep(.0,.40,dp);' : 'hh*=smoothstep(.02,.34,dp-aRnd.z*.14)*mix(.62,1.,smoothstep(.25,1.1,dp))*(1.+.42*smoothstep(.05,.7,nb.g+na.r*.6));'}
       hh*=1.-smoothstep(S*.36,S*.5,dist); hh*=smoothstep(${fadeIn.toFixed(1)}*.6,${fadeIn.toFixed(1)}+.01,dist);
-      ${P.run ? 'hh*=mix(.42,1.,smoothstep(.5,2.6,dist));   // 走る体が草を分ける' : ''}
+      ${P.hunt ? 'hh*=uGrow*mix(.30,1.,smoothstep(.25,1.3,length(q-uHare.xz)));' : ''}${P.run ? 'hh*=mix(.42,1.,smoothstep(.5,2.6,dist));   // 走る体が草を分ける' : ''}
       vec2 dir=vec2(cos(ang),sin(ang));
       float gust=textureLod(uNoise,q/60.-vec2(uTime*.045,uTime*.02),0.).r;
       float wind=(.10+.16*gust)+.035*sin(uTime*(2.1+br)+aRnd.w*6.28+q.x*.7)*(1.+gust);
@@ -44,7 +45,7 @@ function grassLayer({ size, count, segs, blades, width, tall, clumps, seed, fade
       vec2 bend=lean*t*t*hh; float yy=${litter ? 'hh*(.55*t-.42*t*t)+.012' : 'hh*t*(1.-.34*min(dot(lean,lean),1.6)*t)'};
       vec2 side=vec2(-dir.y,dir.x); vec2 face=normalize(vec2(-toCam.y,toCam.x)+1e-4); side=normalize(mix(side,face*sign(dot(side,face)+1e-4),.55));
       float seedy=step(.80,aRnd.x); float prof=mix(1.-t*t*.92, .30+.85*smoothstep(.70,.82,t)*(1.-smoothstep(.88,1.,t)), seedy);
-      float w=${width.toFixed(4)}*(.7+.6*br)*prof*(1.+dist*${(0.9 / size).toFixed(4)});
+      float w=${width.toFixed(4)}*(.7+.6*br)*prof*(1.+dist*${(0.9 / size).toFixed(4)});${P.hunt ? 'w=max(w,uPx*length(vec3(q.x,gh,q.y)-uCam)*.55);' : ''}
       ${bead ? `float gb=(1.-seedy)*step(.45,fract(aRnd.w*17.3))*(1.-smoothstep(3.2,4.6,dist)); float gs=gb*smoothstep(0.,.55,hf)*step(hf,.985); if(gs>0.) w=mix(w,.0030,step(.75,t));
       vB=vec4(position.x,(t-.90)*hh/.0030,gs,t);` : ''}
       vec3 gp=vec3(q.x+bend.x+side.x*position.x*w, 0., q.y+bend.y+side.y*position.x*w);
@@ -75,7 +76,7 @@ export function makeGrass() {
 }
 
 // ---- 葉の絵（小さな葉が並ぶ小枝） ----
-function leafTexture() {
+export function leafTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = rng(7);
   for (let k = 0; k < 46; k++) {   // 短い小枝をばらまき、羽のように細かい葉を並べる
     const q = Math.sqrt(r()) * 92, w = r() * 6.283; let x = 128 + Math.cos(w) * q, y = 128 + Math.sin(w) * q, a = r() * 6.283; const L = 16 + r() * 26;
@@ -86,7 +87,7 @@ function leafTexture() {
   }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
 }
-function treeGeo(seed, low, bush) {
+export function treeGeo(seed, low, bush) {
   const r = rng(seed), P = [], Nn = [], K = [], idx = [], tips = [];
   const up = new THREE.Vector3(0, 1, 0), top = bush ? 1.7 : 5.6 + r() * 1.8;
   const ring = (c, d, rad, n, dark) => { const s = new THREE.Vector3().crossVectors(d, Math.abs(d.y) > .95 ? new THREE.Vector3(1, 0, 0) : up).normalize(), t = new THREE.Vector3().crossVectors(s, d); const o = P.length / 3; for (let i = 0; i < n; i++) { const a = i / n * 6.283, x = Math.cos(a), y = Math.sin(a), nx = s.x * x + t.x * y, ny = s.y * x + t.y * y, nz = s.z * x + t.z * y, q = rad * (1 + .14 * Math.sin(a * 3 + c.y * 2)); P.push(c.x + nx * q, c.y + ny * q, c.z + nz * q); Nn.push(nx, ny, nz); K.push(dark); } return o; };

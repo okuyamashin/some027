@@ -17,6 +17,7 @@ legend{float:left;margin-right:14px}
 button{font:inherit;font-size:16px;padding:12px 22px;border:0;border-radius:6px;background:#f3c27a;color:#2a1808;cursor:pointer;margin-right:8px}
 button:focus-visible{outline:3px solid #fff}
 #menu a{color:#ffe2b8;font-size:15px;margin-right:16px;display:inline-block;padding:8px 0}
+#menu .fast{margin-top:-8px}#menu .fast span{font-size:13px;opacity:.8;margin-right:14px}
 #menu a[aria-current]{color:#fff;text-decoration:none;font-weight:600}
 @media (max-height:430px){#menu{gap:6px;padding:12px 24px;overflow:auto;justify-content:flex-start}#menu h1{font-size:22px;margin-top:auto}#menu p{font-size:13px;line-height:1.5}#menu button{padding:8px 18px}#menu a{padding:4px 0}}
 </style>
@@ -37,6 +38,7 @@ button:focus-visible{outline:3px solid #fff}
   </fieldset>
   <div><button data-mode="normal">画面で見る</button><button data-mode="stereo">ハコスコで見る</button><button data-mode="xr" hidden>VRゴーグルで見る</button></div>
   <nav aria-label="ほかの場所"><a href="./" aria-current="page">草の海</a><a href="walks/dune.html">砂丘</a><a href="walks/water.html">水辺</a><a href="walks/beach.html">浜辺</a><a href="walks/wood.html">朝の木立</a><a href="walks/jungle.html">密林</a><a href="walks/rain.html">雨のサバンナ</a><a href="walks/snow.html">雪の岩山</a><a href="walks/night.html">星の草原</a></nav>
+  <nav aria-label="動きの速いもの" class="fast"><span>動きの速いもの</span><a href="walks/run.html">草原を走る</a><a href="walks/hunt.html">猛禽の狩り</a></nav>
 </div>
 <script type="module" src="src/main.js"></script>
 </body>

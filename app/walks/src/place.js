@@ -1,5 +1,11 @@
 // 歩く場所ごとの設定。ページの <html data-place="..."> で選ぶ。
 export const PLACES = {
+  hunt: {   // 猛禽の狩り（hunt.html）。散歩のメニューには出さない
+    name: '猛禽の狩り', hidden: true, hunt: true, text: '',
+    sun: [-0.70, 0.62, -0.45], light: [0xfff0d8, 4.4], hemi: [0xa9c6ee, 0x8a7348, 1.5], exposure: .84,
+    zen: [.085, .22, .56], hor: [.60, .69, .78], glow: [1.3, 1.1, .8], fog: .00062, cloud: .5, cloudA: [.68, .70, .76], cloudB: [1.3, 1.25, 1.18], disc: [14, 13, 11], z0: 0,
+    grass: { amount: .9, dens: .05, tall: .30, a: [.26, .24, .09], b: [.55, .47, .23], g: [.16, .21, .07], green: .08, litter: false }, mote: [0, 0, 0, 0], step: 'dirt', wind: .8,
+  },
   run: {   // 散歩ではなく走る試作（run.html）。散歩のメニューには出さない
     name: '草原を走る', hidden: true, run: true, text: '',
     sun: [-0.62, 0.40, -1], light: [0xffdcaa, 4.7], hemi: [0xa9c3e6, 0x8a6a40, 1.5], exposure: .86,
