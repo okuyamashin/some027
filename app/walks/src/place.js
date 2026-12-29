@@ -1,0 +1,30 @@
+// 歩く場所ごとの設定。ページの <html data-place="..."> で選ぶ。
+export const PLACES = {
+  dune: {
+    name: '砂丘', text: '風紋の残る砂の上を運ばれていきます。',
+    sun: [-0.75, 0.30, -1], light: [0xffc48a, 4.4], hemi: [0xa9bcdc, 0xb07a4a, 1.5], exposure: .86,
+    zen: [.10, .22, .50], hor: [.78, .60, .44], glow: [1.9, 1.05, .45], fog: .0022, cloud: .35, cloudA: [.70, .58, .55], cloudB: [1.3, .95, .70], disc: [14, 9, 4.5], z0: -40,
+    grass: { amount: .12, dens: -1.32, tall: .62, a: [.42, .33, .16], b: [.66, .56, .32], g: [.27, .29, .13], green: -.1, litter: false }, mote: [1, .8, .5, .15], step: 'sand', wind: 1.15,
+  },
+  water: {
+    name: '水辺', text: '浅い水の中を、空を映しながら運ばれていきます。',
+    sun: [-0.30, 0.13, -1], light: [0xffa76a, 3.9], hemi: [0xa8add6, 0x5f4a44, 1.5], exposure: .95,
+    zen: [.15, .20, .44], hor: [.86, .52, .42], glow: [2.2, .95, .42], fog: .0046, cloud: .85, cloudA: [.55, .36, .44], cloudB: [1.6, .80, .55], disc: [15, 7, 2.6], z0: -20, water: true,
+    grass: { amount: .85, dens: .12, tall: .92, a: [.22, .22, .08], b: [.52, .46, .20], g: [.11, .18, .05], green: .30, litter: false }, mote: [1, .7, .45, .30], step: 'water', wind: .8,
+  },
+  wood: {
+    name: '朝の木立', text: '霧の残る木立の下を運ばれていきます。',
+    sun: [-0.55, 0.42, -1], light: [0xffdfae, 4.6], hemi: [0xb9cbd6, 0x5a5636, 1.45], exposure: .95,
+    zen: [.40, .52, .62], hor: [.80, .80, .70], glow: [1.7, 1.35, .80], fog: .0125, cloud: .25, cloudA: [.8, .8, .8], cloudB: [1.1, 1.05, .95], disc: [7, 6, 4], z0: -30, trees: true,
+    grass: { amount: .8, dens: .05, tall: .50, a: [.17, .165, .06], b: [.35, .31, .14], g: [.075, .115, .035], green: .30, litter: true }, mote: [1, .92, .65, .34], step: 'leaf', wind: .75,
+  },
+  night: {
+    name: '星の草原', text: '月明かりと星空の下を運ばれていきます。',
+    sun: [-0.62, 0.50, -1], light: [0xa9c2ff, 1.05], hemi: [0x5a76b8, 0x1c2030, .62], exposure: 1.0,
+    zen: [.006, .012, .040], hor: [.030, .048, .100], glow: [.10, .14, .24], fog: .0042, cloud: .30, cloudA: [.02, .028, .055], cloudB: [.11, .14, .22], disc: [5, 5.2, 5.4], z0: -300, stars: true,
+    grass: { amount: 1, dens: 0, tall: .74, a: [.30, .25, .15], b: [.58, .53, .38], g: [.17, .21, .10], green: 0, litter: true }, mote: [.75, .95, .55, .55], step: 'dirt', wind: .7,
+  },
+};
+export const ID = document.documentElement.dataset.place;
+export const P = PLACES[ID];
+export const v3 = a => `vec3(${a.map(x => x.toFixed(4)).join()})`;
