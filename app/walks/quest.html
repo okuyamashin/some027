@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>迷宮探索（試作）</title>
+<link rel="icon" href="img/maze-icon-32.png" sizes="32x32" type="image/png">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/shippori-mincho-b1@5/600.css">
+<style>
+:root{--f:16px}
+@media (min-width:900px) and (min-height:760px){:root{--f:21px}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#f1e8d8;font:600 var(--f)/1.6 "Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;font-variant-numeric:lining-nums tabular-nums;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow:hidden}
+#game{position:fixed;inset:0;margin:auto;display:grid;gap:6px;padding:6px;padding-bottom:max(6px,env(safe-area-inset-bottom));width:100%;max-width:min(1060px,134vh);height:100%;max-height:820px;grid-template:auto minmax(0,1fr) auto/minmax(0,1.32fr) minmax(0,1fr);grid-template-areas:"top top" "view msg" "party party"}
+.win{border:1px solid #a8926c;border-radius:4px;box-shadow:inset 0 0 0 3px #060403,inset 0 0 0 4px #57462e;background:#060403;padding:10px 14px;min-width:0;min-height:0;position:relative}
+#top{grid-area:top;display:flex;justify-content:space-between;gap:1em;white-space:nowrap}
+#view{grid-area:view;padding:4px;overflow:hidden}#view canvas{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:1px}
+#view{background:#000}#mon,#map{object-fit:contain;background:#000;visibility:hidden}
+#msg{grid-area:msg;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+#text{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;min-height:6em;margin:0}
+#cmd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#cmd.walk button:nth-child(4){grid-column:span 2}#cmd.list{grid-template-columns:repeat(2,1fr)}
+button{font:inherit;line-height:1.2;color:#f1e8d8;background:#15100b;border:1px solid #6d5a3c;border-radius:3px;padding:.5em .2em;min-height:44px;cursor:pointer}
+button:focus{outline:0}button:hover{border-color:#e2c48c;outline:0;background:#261c12}button:active{background:#e2c48c;color:#150d06}button:disabled{color:#5d5346;border-color:#30281c}
+#party{grid-area:party}table{width:100%;white-space:nowrap;border-collapse:collapse;line-height:1.35}th{font-weight:400;text-align:left;color:#b09a76}td,th{padding:0 .3em 0 0}.r{text-align:right;padding-right:1em}
+tr.on td{color:#ffd58a}tr.on td:first-child::before{content:"▸";display:inline-block;width:1em}td:first-child,th:first-child{padding-left:1em}tr.on td:first-child{padding-left:0}tr.low{color:#ffc04a}tr.dead{color:#e2574c}tr.hurt td{background:#a32a22}
+.keys button.sel{border-color:#e2c48c;background:#2c2013;color:#ffd58a}.keys button.sel::before{content:"▸ "}
+.keys .walk button::after{content:attr(data-key);margin-left:.5em;font-size:.72em;color:#b09a76}.keys .walk [data-key=ArrowLeft]::after{content:"←"}.keys .walk [data-key=ArrowUp]::after{content:"↑"}.keys .walk [data-key=ArrowRight]::after{content:"→"}.keys .walk [data-key=ArrowDown]::after{content:"↓"}
+@media (orientation:portrait) and (max-width:899px){#game{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);grid-template-areas:"top" "view" "msg" "party";max-height:none}#text{min-height:4.5em}}
+@media (orientation:landscape) and (max-height:480px){.win{padding:5px 10px}#game{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"top party" "view msg";max-width:none;gap:4px}#party{grid-row:1/2}html,body{font-size:14px;line-height:1.35}#text{min-height:4em}button{min-height:34px;padding:.2em}#party table{line-height:1.15;font-size:12px}}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="top" class="win"><span id="where"></span><span id="right"></span></div>
+  <div id="view" class="win"><canvas id="c"></canvas><canvas id="map" width="720" height="720"></canvas><canvas id="mon" width="768" height="768"></canvas></div>
+  <div id="msg" class="win"><p id="text" aria-live="polite">松明に 火をともしている…</p><div id="cmd"></div></div>
+  <div id="party" class="win"><table><thead><tr><th>なまえ</th><th>しょく</th><th class="r">Lv</th><th class="r">HP</th><th class="r">MP</th><th>ようす</th></tr></thead><tbody></tbody></table></div>
+</div>
+<script type="module" src="src/quest.js"></script>
+</body>
+</html>
