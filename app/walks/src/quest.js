@@ -69,10 +69,10 @@ function enter() { maze = makeMaze(G.id); dungeon.setMaze(maze); dungeon.u.uDayO
 
 // ---- 地図: 歩いたマスと、そこから見えた壁だけ ----
 async function showMap() {
-  if (G.busy || G.mode !== 'walk') return; G.busy = true; const g = mapc.getContext('2d'), S = 11, o = Math.round((240 - N * S) / 2); g.setTransform(3, 0, 0, 3, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, 240, 240);
-  for (const c of G.seen) { const x = c % N, y = c / N | 0, X = o + x * S, Y = o + y * S; g.fillStyle = '#2a1a12'; g.fillRect(X, Y, S, S); g.fillStyle = '#f6e2b6'; DIR.forEach(([a, b]) => { if (open(maze, x + a, y + b)) return; if (b) g.fillRect(X - 1, b < 0 ? Y - 1 : Y + S - 1, S + 2, 2); else g.fillRect(a < 0 ? X - 1 : X + S - 1, Y - 1, 2, S + 2); }); }
-  g.fillStyle = '#ffb03b'; g.save(); g.translate(o + G.x * S + S / 2, o + G.y * S + S / 2); g.rotate(G.d * Math.PI / 2); g.beginPath(); g.moveTo(0, -4); g.lineTo(3.2, 3.2); g.lineTo(0, 1.6); g.lineTo(-3.2, 3.2); g.fill(); g.restore();
-  mapc.style.visibility = 'visible'; say('歩いたところを 書きとめてある。'); await next('とじる'); mapc.style.visibility = 'hidden'; say(''); pad(); G.busy = false;
+  if (G.busy || G.mode !== 'walk') return; G.busy = true; const g = mapc.getContext('2d'), S = 11, o = Math.round((240 - N * S) / 2); g.setTransform(3, 0, 0, 3, 0, 0); g.strokeStyle = '#1c0d05'; g.lineCap = 'round'; g.clearRect(0, 0, 240, 240);
+  for (const c of G.seen) { const x = c % N, y = c / N | 0, X = o + x * S, Y = o + y * S; g.fillStyle = '#5a2f0e26'; g.fillRect(X, Y, S, S); DIR.forEach(([a, b]) => { if (open(maze, x + a, y + b)) return; const w = k => Math.sin(x * 12.9 + y * 78.2 + (a + b * 2) * 37 + k * 5.1) * .55; const [x0, y0, x1, y1] = b ? [X, b < 0 ? Y : Y + S, X + S, b < 0 ? Y : Y + S] : [a < 0 ? X : X + S, Y, a < 0 ? X : X + S, Y + S]; g.lineWidth = 1.5 + w(9) * .5; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + w(1), (y0 + y1) / 2 + w(2), x1, y1); g.stroke(); }); }
+  g.fillStyle = '#8a1206'; g.save(); g.translate(o + G.x * S + S / 2, o + G.y * S + S / 2); g.rotate(G.d * Math.PI / 2); g.beginPath(); g.moveTo(0, -4); g.lineTo(3.2, 3.2); g.lineTo(0, 1.6); g.lineTo(-3.2, 3.2); g.fill(); g.restore();
+  canvas.style.visibility = 'hidden'; mapc.style.visibility = 'visible'; say('歩いたところを 書きとめてある。'); await next('とじる'); mapc.style.visibility = 'hidden'; canvas.style.visibility = ''; say(''); pad(); G.busy = false;
 }
 
 // ---- 戦う ----
